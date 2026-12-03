@@ -16,9 +16,23 @@ import { Search, MenuBook, Inventory } from '@mui/icons-material';
 import { useData } from '../context/DataContext';
 
 function BuscaPage() {
-  const { livros, patrimonio } = useData();
+  const { livros, patrimonio, emprestimos } = useData();
   const [busca, setBusca] = useState('');
   const [tabAtiva, setTabAtiva] = useState(0);
+
+  const isEmprestimoAtivo = (status) => {
+    const statusNormalizado = String(status || '').toLowerCase();
+    return statusNormalizado === 'ativo' || statusNormalizado === 'emprestado';
+  };
+
+  const calcularDisponiveis = (livro) => {
+    if (livro.baixa) return 0;
+    const quantidadeTotal = Number(livro.quantidade) || 0;
+    const emprestimosAtivos = (emprestimos || []).filter((emp) =>
+      String(emp.livroId) === String(livro.id) && isEmprestimoAtivo(emp.status)
+    ).length;
+    return Math.max(quantidadeTotal - emprestimosAtivos, 0);
+  };
 
   const livrosFiltrados = livros.filter(livro =>
     livro.titulo.toLowerCase().includes(busca.toLowerCase()) ||
@@ -63,7 +77,10 @@ function BuscaPage() {
               </Typography>
             </Grid>
           ) : (
-            livrosFiltrados.map((livro) => (
+            livrosFiltrados.map((livro) => {
+              const disponiveis = calcularDisponiveis(livro);
+              const totalEstoque = Number(livro.quantidade) || 0;
+              return (
               <Grid item xs={12} md={6} key={livro.id}>
                 <Card>
                   <CardContent>
@@ -78,10 +95,16 @@ function BuscaPage() {
                         </Typography>
                         <Box sx={{ display: 'flex', gap: 1, mt: 1, flexWrap: 'wrap' }}>
                           <Chip label={livro.categoria} size="small" color="primary" />
-                          <Chip 
-                            label={`${livro.quantidade} disponível(is)`} 
-                            size="small" 
-                            color={livro.quantidade > 0 ? 'success' : 'error'}
+                          <Chip
+                            label={`${disponiveis} disponível(is)`}
+                            size="small"
+                            color={disponiveis > 0 ? 'success' : 'error'}
+                          />
+                          <Chip
+                            label={`Estoque total: ${totalEstoque}`}
+                            size="small"
+                            color="info"
+                            variant="outlined"
                           />
                         </Box>
                       </Box>
@@ -103,7 +126,8 @@ function BuscaPage() {
                   </CardContent>
                 </Card>
               </Grid>
-            ))
+              );
+            })
           )}
         </Grid>
       )}

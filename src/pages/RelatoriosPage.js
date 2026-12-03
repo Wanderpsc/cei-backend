@@ -500,16 +500,16 @@ function RelatoriosPage() {
           _emprestimoId: e.id
         };
       })
+      .filter(d => d.situacao === 'Atrasado')
       .sort((a, b) => b.diasAtraso - a.diasAtraso);
 
     return {
-      titulo: 'Devoluções Pendentes',
+      titulo: 'Devoluções Pendentes (Atrasadas)',
       colunas: ['Cliente', 'CPF', 'Série/Turma', 'Livro', 'Telefone', 'Data Empréstimo', 'Prazo', 'Dias Atraso', 'Situação'],
       dados: devolucoesPendentes,
       resumo: {
         total: devolucoesPendentes.length,
-        atrasados: devolucoesPendentes.filter(d => d.situacao === 'Atrasado').length,
-        noPrazo: devolucoesPendentes.filter(d => d.situacao === 'No Prazo').length
+        atrasados: devolucoesPendentes.length
       },
       permiteExcluir: true
     };
