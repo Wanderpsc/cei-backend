@@ -51,13 +51,22 @@ import FactCheckIcon from '@mui/icons-material/FactCheck';
 import CloudIcon from '@mui/icons-material/Cloud';
 import LabelIcon from '@mui/icons-material/Label';
 import GetAppIcon from '@mui/icons-material/GetApp';
+import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
+import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+import WarningAmberIcon from '@mui/icons-material/WarningAmber';
+import { Badge } from '@mui/material';
 
 const drawerWidth = 240;
+const collapsedDrawerWidth = 72;
 const mobileDrawerWidth = 200;
 
 export default function Layout({ children }) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(
+    () => localStorage.getItem('cei_sidebar_collapsed') === '1'
+  );
   const [anchorEl, setAnchorEl] = useState(null);
+  const [notifAnchorEl, setNotifAnchorEl] = useState(null);
   const [installPrompt, setInstallPrompt] = useState(null);
   const [isInstalled, setIsInstalled] = useState(
     window.matchMedia('(display-mode: standalone)').matches ||
@@ -65,9 +74,32 @@ export default function Layout({ children }) {
   );
   const [quickAccessBarHeight, setQuickAccessBarHeight] = useState(0);
   const quickAccessBarRef = useRef(null);
-  const { usuarioLogado, logout, instituicoes } = useData();
+  const { usuarioLogado, logout, instituicoes, emprestimos } = useData();
   const navigate = useNavigate();
   const location = useLocation();
+
+  const currentDrawerWidth = sidebarCollapsed ? collapsedDrawerWidth : drawerWidth;
+
+  const toggleSidebarCollapse = () => {
+    setSidebarCollapsed(prev => {
+      const novo = !prev;
+      localStorage.setItem('cei_sidebar_collapsed', novo ? '1' : '0');
+      return novo;
+    });
+  };
+
+  // Notificações: empréstimos vencidos (apenas perfis de escola)
+  const emprestimosVencidos = usuarioLogado?.perfil !== 'SuperAdmin'
+    ? (emprestimos || []).filter(e => {
+        const status = String(e.status || '').toLowerCase();
+        if (status !== 'ativo' && status !== 'emprestado') return false;
+        const prazo = new Date(e.dataDevolucao || e.dataDevolucaoPrevista);
+        if (Number.isNaN(prazo.getTime())) return false;
+        const hoje = new Date();
+        hoje.setHours(0, 0, 0, 0);
+        return prazo < hoje;
+      })
+    : [];
 
   // Construir menu dinâmico baseado no perfil do usuário
   const getMenuItems = () => {
@@ -248,21 +280,21 @@ export default function Layout({ children }) {
     };
   }, [quickAccessItems.length]);
 
-  const drawer = (
+  const drawer = (collapsed = false) => (
     <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
       <Toolbar />
-      
+
       {/* Perfil do Usuário */}
-      <Box sx={{ p: 3, textAlign: 'center' }}>
-        <Avatar 
-          sx={{ 
-            width: 80, 
-            height: 80, 
-            mx: 'auto', 
-            mb: 2,
+      <Box sx={{ p: collapsed ? 1 : 3, textAlign: 'center' }}>
+        <Avatar
+          sx={{
+            width: collapsed ? 44 : 80,
+            height: collapsed ? 44 : 80,
+            mx: 'auto',
+            mb: collapsed ? 0 : 2,
             background: 'rgba(255, 255, 255, 0.2)',
             backdropFilter: 'blur(10px)',
-            fontSize: '2rem',
+            fontSize: collapsed ? '1.2rem' : '2rem',
             fontWeight: 'bold',
             border: '3px solid rgba(255, 255, 255, 0.3)',
             boxShadow: '0 8px 16px rgba(0, 0, 0, 0.2)',
@@ -270,55 +302,82 @@ export default function Layout({ children }) {
         >
           {usuarioLogado?.nome?.charAt(0)?.toUpperCase() || 'U'}
         </Avatar>
-        <Typography variant="h6" sx={{ fontWeight: 700, mb: 0.5, color: 'white' }}>
-          {usuarioLogado?.nome || 'Usuário'}
-        </Typography>
-        <Chip
-          label={usuarioLogado?.perfil || 'Usuário'}
-          size="small"
-          sx={{
-            background: 'rgba(255, 255, 255, 0.2)',
-            color: '#ffffff',
-            fontWeight: 600,
-            backdropFilter: 'blur(10px)',
-            border: '1px solid rgba(255, 255, 255, 0.3)',
-          }}
-        />
+        {!collapsed && (
+          <>
+            <Typography variant="h6" sx={{ fontWeight: 700, mb: 0.5, color: 'white' }}>
+              {usuarioLogado?.nome || 'Usuário'}
+            </Typography>
+            <Chip
+              label={usuarioLogado?.perfil || 'Usuário'}
+              size="small"
+              sx={{
+                background: 'rgba(255, 255, 255, 0.2)',
+                color: '#ffffff',
+                fontWeight: 600,
+                backdropFilter: 'blur(10px)',
+                border: '1px solid rgba(255, 255, 255, 0.3)',
+              }}
+            />
+          </>
+        )}
       </Box>
-      
+
       <Divider sx={{ bgcolor: 'rgba(255, 255, 255, 0.2)', mb: 2 }} />
-      
-      <List sx={{ px: 2, flexGrow: 1 }}>
+
+      <List sx={{ px: collapsed ? 0.5 : 2, flexGrow: 1 }}>
         {menuItems.map((item) => (
           <ListItem key={item.text} disablePadding sx={{ mb: 1 }}>
-            <ListItemButton
-              onClick={() => handleNavigation(item.path)}
-              sx={{
-                borderRadius: 2,
-                py: 1.5,
-                color: 'white',
-                transition: 'all 0.3s',
-                '&:hover': {
-                  background: 'rgba(255, 255, 255, 0.15)',
-                  transform: 'translateX(8px)',
-                  boxShadow: '0 4px 12px rgba(0, 0, 0, 0.1)',
-                },
-              }}
-            >
-              <ListItemIcon sx={{ color: '#ffffff', minWidth: 40 }}>
-                {item.icon}
-              </ListItemIcon>
-              <ListItemText 
-                primary={item.text}
-                primaryTypographyProps={{
-                  fontWeight: 600,
-                  fontSize: '0.95rem',
+            <Tooltip title={collapsed ? item.text : ''} placement="right" arrow>
+              <ListItemButton
+                onClick={() => handleNavigation(item.path)}
+                sx={{
+                  borderRadius: 2,
+                  py: 1.5,
+                  px: collapsed ? 1.5 : 2,
+                  justifyContent: collapsed ? 'center' : 'flex-start',
+                  color: 'white',
+                  transition: 'all 0.3s',
+                  '&:hover': {
+                    background: 'rgba(255, 255, 255, 0.15)',
+                    transform: collapsed ? 'none' : 'translateX(8px)',
+                    boxShadow: '0 4px 12px rgba(0, 0, 0, 0.1)',
+                  },
                 }}
-              />
-            </ListItemButton>
+              >
+                <ListItemIcon sx={{ color: '#ffffff', minWidth: collapsed ? 0 : 40, justifyContent: 'center' }}>
+                  {item.icon}
+                </ListItemIcon>
+                {!collapsed && (
+                  <ListItemText
+                    primary={item.text}
+                    primaryTypographyProps={{
+                      fontWeight: 600,
+                      fontSize: '0.95rem',
+                    }}
+                  />
+                )}
+              </ListItemButton>
+            </Tooltip>
           </ListItem>
         ))}
       </List>
+
+      {/* Botão de encolher/expandir (somente desktop) */}
+      <Box sx={{ display: { xs: 'none', sm: 'flex' }, justifyContent: 'center', pb: 2 }}>
+        <Tooltip title={collapsed ? 'Expandir menu' : 'Encolher menu'} placement="right" arrow>
+          <IconButton
+            onClick={toggleSidebarCollapse}
+            sx={{
+              color: 'white',
+              background: 'rgba(255, 255, 255, 0.15)',
+              border: '1px solid rgba(255, 255, 255, 0.3)',
+              '&:hover': { background: 'rgba(255, 255, 255, 0.3)' },
+            }}
+          >
+            {collapsed ? <ChevronRightIcon /> : <ChevronLeftIcon />}
+          </IconButton>
+        </Tooltip>
+      </Box>
     </Box>
   );
 
@@ -327,8 +386,9 @@ export default function Layout({ children }) {
       <AppBar
         position="fixed"
         sx={{
-          width: { sm: `calc(100% - ${drawerWidth}px)` },
-          ml: { sm: `${drawerWidth}px` },
+          width: { sm: `calc(100% - ${currentDrawerWidth}px)` },
+          ml: { sm: `${currentDrawerWidth}px` },
+          transition: 'width 0.3s, margin-left 0.3s',
           background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
           boxShadow: '0 4px 20px rgba(102, 126, 234, 0.3)',
         }}
@@ -386,8 +446,9 @@ export default function Layout({ children }) {
             </Tooltip>
           )}
 
-          <IconButton 
+          <IconButton
             color="inherit"
+            onClick={(e) => setNotifAnchorEl(e.currentTarget)}
             sx={{
               mr: 1,
               '&:hover': {
@@ -395,19 +456,63 @@ export default function Layout({ children }) {
               },
             }}
           >
-            <NotificationsIcon />
+            <Badge badgeContent={emprestimosVencidos.length} color="error" max={99}>
+              <NotificationsIcon />
+            </Badge>
           </IconButton>
-          <IconButton 
-            color="inherit"
-            sx={{
-              mr: 1,
-              '&:hover': {
-                background: 'rgba(255, 255, 255, 0.1)',
-              },
+          <Menu
+            anchorEl={notifAnchorEl}
+            open={Boolean(notifAnchorEl)}
+            onClose={() => setNotifAnchorEl(null)}
+            PaperProps={{
+              sx: { mt: 1, borderRadius: 2, minWidth: 280, maxWidth: 360, boxShadow: '0 8px 24px rgba(0, 0, 0, 0.12)' }
             }}
           >
-            <SettingsIcon />
-          </IconButton>
+            <MenuItem disabled>
+              <Typography variant="body2" fontWeight="700">🔔 Notificações</Typography>
+            </MenuItem>
+            <Divider />
+            {emprestimosVencidos.length > 0 ? (
+              <MenuItem
+                onClick={() => {
+                  setNotifAnchorEl(null);
+                  navigate(usuarioLogado?.perfil === 'SuperAdmin' ? '/' : '/devolucoes');
+                }}
+              >
+                <ListItemIcon>
+                  <WarningAmberIcon fontSize="small" color="error" />
+                </ListItemIcon>
+                <Box>
+                  <Typography variant="body2" fontWeight="600" color="error.main">
+                    {emprestimosVencidos.length} empréstimo(s) vencido(s)
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    Clique para ir às Devoluções
+                  </Typography>
+                </Box>
+              </MenuItem>
+            ) : (
+              <MenuItem disabled>
+                <Typography variant="body2" color="text.secondary">
+                  ✅ Nenhuma notificação pendente
+                </Typography>
+              </MenuItem>
+            )}
+          </Menu>
+          <Tooltip title="Configurações">
+            <IconButton
+              color="inherit"
+              onClick={() => navigate(usuarioLogado?.perfil === 'SuperAdmin' ? '/configurar-planos' : '/configuracoes')}
+              sx={{
+                mr: 1,
+                '&:hover': {
+                  background: 'rgba(255, 255, 255, 0.1)',
+                },
+              }}
+            >
+              <SettingsIcon />
+            </IconButton>
+          </Tooltip>
           <IconButton 
             onClick={handleMenu} 
             color="inherit"
@@ -479,8 +584,9 @@ export default function Layout({ children }) {
           sx={{
             position: 'fixed',
             top: { xs: 56, sm: 64 },
-            width: { xs: '100%', sm: `calc(100% - ${drawerWidth}px)` },
-            ml: { sm: `${drawerWidth}px` },
+            width: { xs: '100%', sm: `calc(100% - ${currentDrawerWidth}px)` },
+            ml: { sm: `${currentDrawerWidth}px` },
+            transition: 'width 0.3s, margin-left 0.3s',
             bgcolor: '#f5f7fa',
             boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
             py: { xs: 1, sm: 1.2 },
@@ -581,7 +687,7 @@ export default function Layout({ children }) {
 
       <Box
         component="nav"
-        sx={{ width: { sm: drawerWidth }, flexShrink: { sm: 0 } }}
+        sx={{ width: { sm: currentDrawerWidth }, flexShrink: { sm: 0 }, transition: 'width 0.3s' }}
       >
         <Drawer
           variant="temporary"
@@ -590,29 +696,31 @@ export default function Layout({ children }) {
           ModalProps={{ keepMounted: true }}
           sx={{
             display: { xs: 'block', sm: 'none' },
-            '& .MuiDrawer-paper': { 
-              boxSizing: 'border-box', 
+            '& .MuiDrawer-paper': {
+              boxSizing: 'border-box',
               width: mobileDrawerWidth,
               background: 'linear-gradient(180deg, #667eea 0%, #764ba2 100%)',
             },
           }}
         >
-          {drawer}
+          {drawer(false)}
         </Drawer>
         <Drawer
           variant="permanent"
           sx={{
             display: { xs: 'none', sm: 'block' },
-            '& .MuiDrawer-paper': { 
-              boxSizing: 'border-box', 
-              width: drawerWidth,
+            '& .MuiDrawer-paper': {
+              boxSizing: 'border-box',
+              width: currentDrawerWidth,
+              overflowX: 'hidden',
+              transition: 'width 0.3s',
               background: 'linear-gradient(180deg, #667eea 0%, #764ba2 100%)',
               borderRight: 'none',
             },
           }}
           open
         >
-          {drawer}
+          {drawer(sidebarCollapsed)}
         </Drawer>
       </Box>
       <Box
@@ -620,7 +728,8 @@ export default function Layout({ children }) {
         sx={{
           flexGrow: 1,
           p: 3,
-          width: { sm: `calc(100% - ${drawerWidth}px)` },
+          width: { sm: `calc(100% - ${currentDrawerWidth}px)` },
+          transition: 'width 0.3s',
           minHeight: '100vh',
           display: 'flex',
           flexDirection: 'column',
