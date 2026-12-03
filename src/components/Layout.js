@@ -55,6 +55,7 @@ import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import SystemUpdateAltIcon from '@mui/icons-material/SystemUpdateAlt';
+import StorefrontIcon from '@mui/icons-material/Storefront';
 import { Badge } from '@mui/material';
 
 const drawerWidth = 240;
@@ -127,6 +128,7 @@ export default function Layout({ children }) {
       { text: 'Financeiro', icon: <AccountBalanceWalletIcon />, path: '/financeiro' },
       { text: 'Livros', icon: <MenuBookIcon />, path: '/livros' },
       { text: 'Planilha de Livros', icon: <LibraryBooksIcon />, path: '/relatorios-livros' },
+      { text: 'Expositor de Livros', icon: <StorefrontIcon />, path: '/expositor' },
       { text: 'Etiquetas', icon: <LabelIcon />, path: '/etiquetas' },
       { text: 'Patrimônio', icon: <BusinessIcon />, path: '/patrimonio' },
       { text: 'Leitores', icon: <PeopleIcon />, path: '/clientes' },
@@ -233,6 +235,7 @@ export default function Layout({ children }) {
     { label: 'Clube Leitura', icon: <EmojiEventsIcon />, path: '/clube-leitura', color: '#ffa726' },
     { label: 'Relatórios', icon: <AssessmentIcon />, path: '/relatorios', color: '#5c6bc0' },
     { label: 'Planilha de Livros', icon: <LibraryBooksIcon />, path: '/relatorios-livros', color: '#26a69a' },
+    { label: 'Expositor', icon: <StorefrontIcon />, path: '/expositor', color: '#6d4c41' },
     { label: 'Etiquetas', icon: <LabelIcon />, path: '/etiquetas', color: '#8e24aa' },
     { label: 'Busca', icon: <SearchIcon />, path: '/busca', color: '#ab47bc' },
     { label: 'Financeiro', icon: <AccountBalanceWalletIcon />, path: '/financeiro', color: '#66bb6a' },

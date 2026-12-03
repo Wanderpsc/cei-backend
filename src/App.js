@@ -41,6 +41,7 @@ import RelatorioUsuariosPage from './pages/RelatorioUsuariosPage';
 import ConfiguracoesPage from './pages/ConfiguracoesPage';
 import ConfiguracoesNuvemPage from './pages/ConfiguracoesNuvemPage';
 import EtiquetasPage from './pages/EtiquetasPage';
+import ExpositorLivrosPage from './pages/ExpositorLivrosPage';
 
 const theme = createTheme({
   palette: {
@@ -75,6 +76,7 @@ const ROUTE_TITLES = {
   '/limpar-duplicatas': 'Limpar Duplicatas',
   '/clube-leitura': 'Clube de Leitura',
   '/relatorios-livros': 'Planilha de Livros',
+  '/expositor': 'Expositor de Livros',
   '/notas-fiscais': 'Notas Fiscais',
   '/gerenciar-usuarios': 'Gerenciar Usuários',
   '/relatorio-usuarios': 'Relatório de Usuários',
@@ -123,9 +125,9 @@ function PrivateRoute({ children, requiredProfile }) {
       return true;
     }
 
-    // Compatibilidade: quem tem acesso a livros pode acessar etiquetas e planilha de livros.
+    // Compatibilidade: quem tem acesso a livros pode acessar etiquetas, planilha e expositor.
     if (
-      (location.pathname === '/etiquetas' || location.pathname === '/relatorios-livros') &&
+      (location.pathname === '/etiquetas' || location.pathname === '/relatorios-livros' || location.pathname === '/expositor') &&
       permissoesUsuario.includes('/livros')
     ) {
       return true;
@@ -230,6 +232,7 @@ function AppRoutes() {
       <Route path="/configuracoes" element={<PrivateRoute><ConfiguracoesPage /></PrivateRoute>} />
       <Route path="/configuracoes/nuvem" element={<PrivateRoute><ConfiguracoesNuvemPage /></PrivateRoute>} />
       <Route path="/etiquetas" element={<PrivateRoute><EtiquetasPage /></PrivateRoute>} />
+      <Route path="/expositor" element={<PrivateRoute><ExpositorLivrosPage /></PrivateRoute>} />
     </Routes>
   );
 }
