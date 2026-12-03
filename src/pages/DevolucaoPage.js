@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import Layout from '../components/Layout';
 import {
   Alert,
@@ -134,6 +135,9 @@ const obterRotuloTurmaAluno = (aluno, turmasAcademicasMap) => {
 
 function DevolucaoPage() {
   const { emprestimos, livros, clientes, devolverLivro, renovarEmprestimo, removerEmprestimo, turmasAcademicas } = useData();
+  const navigate = useNavigate();
+  // Balão pós-devolução: convite para registrar no Clube de Leitura
+  const [clubeLeituraConvite, setClubeLeituraConvite] = useState(null);
   const [buscaNome, setBuscaNome] = useState('');
   const [buscaISBN, setBuscaISBN] = useState('');
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -306,7 +310,16 @@ function DevolucaoPage() {
 
   const confirmarAcao = () => {
     if (acao === 'devolver') {
-      devolverLivro(emprestimoSelecionado.id);
+      const emprestimoDevolvido = emprestimoSelecionado;
+      devolverLivro(emprestimoDevolvido.id);
+
+      const clienteIdDevolvido = obterEmprestimoClienteId(emprestimoDevolvido);
+      setClubeLeituraConvite({
+        clienteId: clienteIdDevolvido,
+        livroId: emprestimoDevolvido.livroId,
+        clienteNome: getClienteNome(clienteIdDevolvido),
+        livroTitulo: getLivroInfo(emprestimoDevolvido.livroId)?.titulo || 'Livro'
+      });
     } else if (acao === 'renovar') {
       renovarEmprestimo(emprestimoSelecionado.id, diasRenovacao);
     }
@@ -884,6 +897,48 @@ function DevolucaoPage() {
             startIcon={acao === 'devolver' ? <CheckCircle /> : <Autorenew />}
           >
             {acao === 'devolver' ? 'Confirmar devolução' : 'Confirmar renovação'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Balão pós-devolução: registrar no Clube de Leitura? */}
+      <Dialog
+        open={Boolean(clubeLeituraConvite)}
+        onClose={() => setClubeLeituraConvite(null)}
+        maxWidth="xs"
+        fullWidth
+      >
+        <DialogTitle>🏆 Clube de Leitura</DialogTitle>
+        <DialogContent>
+          <Typography variant="body1" gutterBottom>
+            Devolução registrada com sucesso!
+          </Typography>
+          <Typography variant="body2">
+            O leitor <strong>{clubeLeituraConvite?.clienteNome}</strong> deseja registrar a leitura de{' '}
+            <strong>"{clubeLeituraConvite?.livroTitulo}"</strong> no Clube de Leitura?
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setClubeLeituraConvite(null)}>
+            Não, obrigado
+          </Button>
+          <Button
+            variant="contained"
+            color="warning"
+            onClick={() => {
+              const convite = clubeLeituraConvite;
+              setClubeLeituraConvite(null);
+              navigate('/clube-leitura', {
+                state: {
+                  registrarLeitura: {
+                    clienteId: convite.clienteId,
+                    livroId: convite.livroId
+                  }
+                }
+              });
+            }}
+          >
+            Sim, registrar leitura
           </Button>
         </DialogActions>
       </Dialog>

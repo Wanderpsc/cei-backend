@@ -1,4 +1,5 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import Layout from '../components/Layout';
 import { useData } from '../context/DataContext';
 import CameraCapture from '../components/CameraCapture';
@@ -45,11 +46,14 @@ import {
   Search,
   ZoomIn,
   Upload,
-  DeleteForever
+  DeleteForever,
+  Print
 } from '@mui/icons-material';
 
 export default function ClubeDeLeituraPage() {
-  const { instituicaoLogada, livros, clientes } = useData();
+  const { instituicaoLogada, livros, clientes, emprestimos, instituicoes, instituicaoAtiva, usuarioLogado } = useData();
+  const location = useLocation();
+  const navigate = useNavigate();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -84,6 +88,134 @@ export default function ClubeDeLeituraPage() {
   // OCR — extração de texto do documento escaneado
   const [ocrText, setOcrText] = useState('');
   const [ocrLoading, setOcrLoading] = useState(false);
+  const [livroSelecionadoClube, setLivroSelecionadoClube] = useState(null);
+
+  // Regra do clube: só participam leitores com empréstimo registrado no sistema
+  const clientesComEmprestimo = React.useMemo(() => {
+    const ids = new Set((emprestimos || []).map(e => String(e.clienteId ?? e.leitorId ?? '')));
+    return (clientes || []).filter(c => c.nome && ids.has(String(c.id)));
+  }, [clientes, emprestimos]);
+
+  // Livros que o leitor selecionado pegou emprestado (ativos ou já devolvidos)
+  const livrosDoLeitor = React.useMemo(() => {
+    if (!clienteSelecionado) return [];
+    const idsLivros = new Set(
+      (emprestimos || [])
+        .filter(e => String(e.clienteId ?? e.leitorId ?? '') === String(clienteSelecionado.id))
+        .map(e => String(e.livroId))
+    );
+    return (livros || []).filter(l => idsLivros.has(String(l.id)));
+  }, [clienteSelecionado, emprestimos, livros]);
+
+  // Comprovante de participação com timbre da escola
+  const imprimirComprovante = (resumoItem) => {
+    const instituicaoIdAtual = usuarioLogado?.perfil === 'SuperAdmin' ? 0 : instituicaoAtiva;
+    const instituicao = (instituicoes || []).find(i => i.id === instituicaoIdAtual) || instituicaoLogada || {};
+    const logo = instituicao.logoCabecalho || instituicao.logoEscola || instituicao.configRelatorios?.logoUrl || '';
+    const nomeEscola = instituicao.nomeInstituicao || 'Instituição de Ensino';
+    const cidade = instituicao.cidade || '';
+    const cliente = clientes.find(c => String(c.id) === String(resumoItem.clienteId));
+    const nomeLeitor = cliente?.nome || resumoItem.clienteNome || 'Leitor';
+    const livro = livros.find(l => String(l.id) === String(resumoItem.livroId));
+    const estrelas = '★'.repeat(Math.round(resumoItem.nota || 0)) + '☆'.repeat(5 - Math.round(resumoItem.nota || 0));
+    const dataLeitura = new Date(resumoItem.data || Date.now()).toLocaleDateString('pt-BR');
+    const jaIncluido = resumos.some(r => r.id === resumoItem.id);
+    const totalLeituras = resumos.filter(r => String(r.clienteId) === String(resumoItem.clienteId)).length + (jaIncluido ? 0 : 1);
+
+    const html = `
+      <!DOCTYPE html>
+      <html lang="pt-BR">
+      <head>
+        <meta charset="UTF-8">
+        <title>Comprovante - Clube de Leitura</title>
+        <style>
+          @page { size: A4; margin: 1.5cm; }
+          body { font-family: Georgia, 'Times New Roman', serif; color: #222; margin: 0; }
+          .moldura { border: 3px double #b8860b; border-radius: 8px; padding: 24px 30px; }
+          .cabecalho { display: flex; align-items: center; gap: 14px; border-bottom: 2px solid #1a237e; padding-bottom: 10px; margin-bottom: 18px; }
+          .cabecalho img { max-height: 64px; max-width: 110px; }
+          .cabecalho .texto { flex: 1; text-align: center; }
+          .cabecalho h1 { margin: 0; font-size: 15pt; text-transform: uppercase; color: #1a237e; }
+          .cabecalho .cidade { font-size: 9pt; color: #555; }
+          h2.titulo { text-align: center; font-size: 17pt; color: #b8860b; margin: 10px 0 4px; }
+          .trofeu { text-align: center; font-size: 34pt; margin: 2px 0; }
+          .corpo { font-size: 11.5pt; text-align: justify; line-height: 1.7; margin: 14px 0; }
+          .dados { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 10.5pt; }
+          .dados td { border: 1px solid #c9b037; padding: 6px 10px; }
+          .dados td.rotulo { font-weight: bold; background: #faf3dd; width: 36%; }
+          .assinaturas { display: grid; grid-template-columns: 1fr 1fr; gap: 50px; margin-top: 60px; }
+          .assinatura { text-align: center; border-top: 1px solid #000; padding-top: 4px; font-size: 9.5pt; }
+          .rodape { margin-top: 24px; text-align: center; font-size: 7.5pt; color: #777; border-top: 1px solid #ccc; padding-top: 6px; }
+          @media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+        </style>
+      </head>
+      <body>
+        <div class="moldura">
+          <div class="cabecalho">
+            ${logo ? `<img src="${logo}" alt="Logo">` : ''}
+            <div class="texto">
+              <h1>${nomeEscola}</h1>
+              ${cidade ? `<div class="cidade">${cidade}</div>` : ''}
+            </div>
+            ${logo ? '<div style="width:110px"></div>' : ''}
+          </div>
+          <div class="trofeu">🏆</div>
+          <h2 class="titulo">COMPROVANTE DE LEITURA — CLUBE DE LEITURA</h2>
+          <div class="corpo">
+            Certificamos que o(a) leitor(a) <b>${nomeLeitor}</b> concluiu a leitura da obra abaixo
+            identificada e comprovou sua leitura por meio de resumo e questionário avaliativo,
+            passando a integrar o ranking do <b>Clube de Leitura</b> desta instituição.
+          </div>
+          <table class="dados">
+            <tr><td class="rotulo">Leitor(a)</td><td>${nomeLeitor}</td></tr>
+            ${cliente?.serie || cliente?.turma ? `<tr><td class="rotulo">Série/Turma</td><td>${[cliente?.serie, cliente?.turma].filter(Boolean).join(' - ')}</td></tr>` : ''}
+            <tr><td class="rotulo">Obra lida</td><td>${livro?.titulo || 'N/A'}</td></tr>
+            ${livro?.autor ? `<tr><td class="rotulo">Autor</td><td>${livro.autor}</td></tr>` : ''}
+            <tr><td class="rotulo">Data do registro</td><td>${dataLeitura}</td></tr>
+            <tr><td class="rotulo">Avaliação do leitor</td><td style="color:#b8860b; font-size: 13pt;">${estrelas}</td></tr>
+            <tr><td class="rotulo">Total de leituras no clube</td><td><b>${totalLeituras}</b></td></tr>
+          </table>
+          <div class="assinaturas">
+            <div class="assinatura">Responsável pela Biblioteca</div>
+            <div class="assinatura">Direção da Escola</div>
+          </div>
+          <div class="rodape">
+            Documento gerado pelo Sistema CEI - Controle Escolar Inteligente em
+            ${new Date().toLocaleDateString('pt-BR')} às ${new Date().toLocaleTimeString('pt-BR')}
+          </div>
+        </div>
+      </body>
+      </html>
+    `;
+
+    const janela = window.open('', '_blank');
+    janela.document.write(html);
+    janela.document.close();
+    setTimeout(() => janela.print(), 350);
+  };
+
+  // Pré-preenchimento vindo da Devolução ("Sim, registrar leitura")
+  useEffect(() => {
+    const registrar = location.state?.registrarLeitura;
+    if (!registrar) return;
+
+    const cliente = clientes.find(c => String(c.id) === String(registrar.clienteId));
+    if (cliente) {
+      setClienteSelecionado(cliente);
+      setBuscaAluno(cliente.nome || '');
+    }
+    const livro = livros.find(l => String(l.id) === String(registrar.livroId));
+    if (livro) setLivroSelecionadoClube(livro);
+    setResumo(prev => ({
+      ...prev,
+      clienteId: cliente?.id || '',
+      livroId: livro?.id || ''
+    }));
+    setDialogOpen(true);
+    // Limpa o state para não reabrir o diálogo em refresh/navegação
+    navigate(location.pathname, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.state]);
 
   const salvarResumo = () => {
     if (!resumo.clienteId || !resumo.livroId || !resumo.resumoTexto) {
@@ -118,11 +250,15 @@ export default function ClubeDeLeituraPage() {
       nota: 0
     });
     setClienteSelecionado(null);
+    setLivroSelecionadoClube(null);
     setBuscaAluno('');
     setFotoAluno(null);
     setDocumentoEscaneado(null);
     setDialogOpen(false);
-    alert('✅ Resumo cadastrado com sucesso! Leitor adicionado ao ranking.');
+
+    if (window.confirm('✅ Leitura registrada no Clube de Leitura!\n\nDeseja imprimir o comprovante para entregar ao aluno?')) {
+      imprimirComprovante(novoResumo);
+    }
   };
 
   const handleFotoCapture = (imageData) => {
@@ -315,6 +451,7 @@ export default function ClubeDeLeituraPage() {
                 <TableCell>Livro</TableCell>
                 <TableCell>Nota</TableCell>
                 <TableCell>Status</TableCell>
+                <TableCell align="center">Comprovante</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -336,12 +473,21 @@ export default function ClubeDeLeituraPage() {
                     <Rating value={r.nota} readOnly size="small" />
                   </TableCell>
                   <TableCell>
-                    <Chip 
-                      label="Aprovado" 
-                      color="success" 
-                      size="small" 
+                    <Chip
+                      label="Aprovado"
+                      color="success"
+                      size="small"
                       icon={<CheckCircle />}
                     />
+                  </TableCell>
+                  <TableCell align="center">
+                    <IconButton
+                      color="primary"
+                      title="Imprimir comprovante com timbre da escola"
+                      onClick={() => imprimirComprovante(r)}
+                    >
+                      <Print />
+                    </IconButton>
                   </TableCell>
                 </TableRow>
               ))}
@@ -453,12 +599,13 @@ export default function ClubeDeLeituraPage() {
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 1 }}>
             <Box sx={{ width: '100%' }}>
               <Autocomplete
-                options={clientes.filter(c => c.nome)}
+                options={clientesComEmprestimo}
                 getOptionLabel={(option) => option.nome || ''}
                 value={clienteSelecionado}
                 onChange={(e, newValue) => {
                   setClienteSelecionado(newValue);
-                  setResumo({ ...resumo, clienteId: newValue?.id || '' });
+                  setLivroSelecionadoClube(null);
+                  setResumo({ ...resumo, clienteId: newValue?.id || '', livroId: '' });
                 }}
                 inputValue={buscaAluno}
                 onInputChange={(e, newInputValue) => setBuscaAluno(newInputValue)}
@@ -550,29 +697,68 @@ export default function ClubeDeLeituraPage() {
                     }}
                   />
                 )}
-                noOptionsText="Nenhum aluno encontrado"
+                noOptionsText="Nenhum aluno com empréstimo registrado foi encontrado"
                 clearText="Limpar"
                 openText="Abrir"
                 closeText="Fechar"
                 fullWidth
               />
+              <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: 'block' }}>
+                Apenas leitores com empréstimo registrado no sistema podem participar do Clube de Leitura.
+              </Typography>
             </Box>
 
             <Box sx={{ width: '100%' }}>
-              <TextField
-                select
+              <Autocomplete
+                options={livrosDoLeitor}
+                getOptionLabel={(option) => option.titulo || ''}
+                value={livroSelecionadoClube}
+                onChange={(e, newValue) => {
+                  setLivroSelecionadoClube(newValue);
+                  setResumo({ ...resumo, livroId: newValue?.id || '' });
+                }}
+                disabled={!clienteSelecionado}
+                disablePortal
                 fullWidth
-                label="Livro Lido"
-                value={resumo.livroId}
-                onChange={(e) => setResumo({ ...resumo, livroId: e.target.value })}
-                SelectProps={{ native: true }}
-                InputLabelProps={{ shrink: true }}
-              >
-                <option value="">Selecione...</option>
-                {livros.map(l => (
-                  <option key={l.id} value={l.id}>{l.titulo}</option>
-                ))}
-              </TextField>
+                filterOptions={(options, { inputValue }) => {
+                  if (!inputValue.trim()) return options;
+                  const termo = inputValue.toLowerCase();
+                  return options.filter(
+                    (l) =>
+                      l.titulo?.toLowerCase().includes(termo) ||
+                      l.autor?.toLowerCase().includes(termo) ||
+                      String(l.isbn || '').includes(termo)
+                  );
+                }}
+                renderInput={(params) => (
+                  <TextField
+                    {...params}
+                    label="📖 Livro Lido (emprestado ao leitor)"
+                    placeholder={clienteSelecionado ? 'Digite o título, autor ou ISBN...' : 'Selecione primeiro o leitor'}
+                    fullWidth
+                    InputProps={{
+                      ...params.InputProps,
+                      startAdornment: (
+                        <>
+                          <InputAdornment position="start">
+                            <MenuBook sx={{ color: 'primary.main', fontSize: 20 }} />
+                          </InputAdornment>
+                          {params.InputProps.startAdornment}
+                        </>
+                      )
+                    }}
+                  />
+                )}
+                noOptionsText={clienteSelecionado
+                  ? 'Nenhum livro emprestado a este leitor foi encontrado'
+                  : 'Selecione primeiro o leitor'}
+              />
+              {clienteSelecionado && livrosDoLeitor.length === 0 && (
+                <Alert severity="warning" sx={{ mt: 1 }}>
+                  Este leitor não possui empréstimos registrados. Registre o empréstimo do livro antes de
+                  incluí-lo no Clube de Leitura.
+                </Alert>
+              )}
             </Box>
 
             <Box sx={{ width: '100%' }}>
