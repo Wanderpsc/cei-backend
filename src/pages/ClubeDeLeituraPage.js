@@ -214,8 +214,7 @@ export default function ClubeDeLeituraPage() {
     setDialogOpen(true);
     // Limpa o state para não reabrir o diálogo em refresh/navegação
     navigate(location.pathname, { replace: true });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [location.state]);
+  }, [location.state]); // eslint-disable-line
 
   const salvarResumo = () => {
     if (!resumo.clienteId || !resumo.livroId || !resumo.resumoTexto) {

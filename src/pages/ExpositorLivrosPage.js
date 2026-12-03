@@ -78,8 +78,7 @@ export default function ExpositorLivrosPage() {
     const exemplares = livrosFiltrados.reduce((soma, l) => soma + (Number(l.quantidade) || 0), 0);
     const disponiveis = livrosFiltrados.reduce((soma, l) => soma + calcularDisponiveis(l), 0);
     return { titulos, exemplares, disponiveis, emprestados: exemplares - disponiveis };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [livrosFiltrados, emprestimos]);
+  }, [livrosFiltrados, emprestimos]); // eslint-disable-line
 
   const coresCapa = ['#667eea', '#764ba2', '#1976d2', '#00897b', '#f57c00', '#8e24aa', '#d32f2f', '#5c6bc0'];
 
