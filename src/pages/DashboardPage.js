@@ -396,31 +396,35 @@ function DashboardPage() {
               )}
             </Box>
           )}
-          <Tooltip title="Gerar termo em branco para impressão">
-            <Button
-              variant="outlined"
-              startIcon={<Description />}
-              onClick={() => {
-                setTipoTermo('branco');
-                setTermoOpen(true);
-              }}
-              size="small"
-              color="secondary"
-            >
-              Termo em Branco
-            </Button>
-          </Tooltip>
-          <Tooltip title="Imprimir termos de empréstimos ativos">
-            <Button
-              variant="outlined"
-              startIcon={<PrintOutlined />}
-              onClick={() => navigate('/emprestimos')}
-              size="small"
-              color="info"
-            >
-              Gerenciar Termos
-            </Button>
-          </Tooltip>
+          {usuarioLogado?.perfil !== 'SuperAdmin' && (
+            <>
+              <Tooltip title="Gerar termo em branco para impressão">
+                <Button
+                  variant="outlined"
+                  startIcon={<Description />}
+                  onClick={() => {
+                    setTipoTermo('branco');
+                    setTermoOpen(true);
+                  }}
+                  size="small"
+                  color="secondary"
+                >
+                  Termo em Branco
+                </Button>
+              </Tooltip>
+              <Tooltip title="Imprimir termos de empréstimos ativos">
+                <Button
+                  variant="outlined"
+                  startIcon={<PrintOutlined />}
+                  onClick={() => navigate('/emprestimos')}
+                  size="small"
+                  color="info"
+                >
+                  Gerenciar Termos
+                </Button>
+              </Tooltip>
+            </>
+          )}
         </Box>
       </Box>
 
@@ -623,7 +627,7 @@ function DashboardPage() {
         </Grid>
       </Box>
 
-      {emprestimosVencidos > 0 && (
+      {usuarioLogado?.perfil !== 'SuperAdmin' && emprestimosVencidos > 0 && (
         <Box sx={{ mt: 3 }}>
           <Card sx={{ bgcolor: '#fff3e0' }}>
             <CardContent>
