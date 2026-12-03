@@ -1,6 +1,6 @@
 // Service Worker para CEI - Controle Escolar Inteligente
 // 🛡️ Sistema de Atualização Automática com Proteção de Dados
-const CACHE_NAME = 'cei-v3.5.0'; // NOVA VERSÃO - Sistema de proteção de dados
+const CACHE_NAME = 'cei-v3.7.0'; // NOVA VERSÃO - Atualização 3.7.0
 const urlsToCache = [
   '/',
   '/index.html',

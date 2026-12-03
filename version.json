@@ -1,11 +1,15 @@
 {
-  "version": "3.1.0",
-  "buildDate": "2026-01-08",
+  "version": "3.7.0",
+  "buildDate": "2026-12-03",
   "features": [
-    "ISBN obrigatório em primeiro lugar",
-    "Preenchimento automático via Google Books API",
-    "Cadastro manual quando livro não encontrado",
-    "Busca automática ao digitar ISBN"
+    "Menu lateral encolhível",
+    "Botão Nova Atualização (atualiza o sistema das escolas com um clique)",
+    "Notificações e configurações funcionais no cabeçalho",
+    "Termo de empréstimo compacto em 1 página com timbre da escola",
+    "Clube de Leitura integrado às devoluções, com comprovante timbrado",
+    "Expositor de livros da biblioteca",
+    "Busca mostra estoque total além dos disponíveis",
+    "Relatório de devoluções pendentes lista apenas atrasados"
   ],
-  "changes": "Removido scanner de código de barras. Sistema agora prioriza busca por ISBN com preenchimento automático de todos os campos do livro."
+  "changes": "Atualização 3.7.0: melhorias de usabilidade, impressão e separação entre o painel do vendedor e os dados das escolas."
 }

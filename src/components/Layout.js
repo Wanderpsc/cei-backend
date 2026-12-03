@@ -54,6 +54,7 @@ import GetAppIcon from '@mui/icons-material/GetApp';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import WarningAmberIcon from '@mui/icons-material/WarningAmber';
+import SystemUpdateAltIcon from '@mui/icons-material/SystemUpdateAlt';
 import { Badge } from '@mui/material';
 
 const drawerWidth = 240;
@@ -176,6 +177,45 @@ export default function Layout({ children }) {
   const handleNavigation = (path) => {
     navigate(path);
     setMobileOpen(false);
+  };
+
+  // "Nova Atualização": busca a versão publicada no servidor matriz e força
+  // a atualização do PWA (caches + service worker), preservando os dados locais.
+  const [verificandoAtualizacao, setVerificandoAtualizacao] = useState(false);
+  const verificarNovaAtualizacao = async () => {
+    if (verificandoAtualizacao) return;
+    setVerificandoAtualizacao(true);
+    try {
+      let versaoServidor = '';
+      try {
+        const resp = await fetch(`/version.json?ts=${Date.now()}`, { cache: 'no-store' });
+        if (resp.ok) {
+          const vj = await resp.json();
+          versaoServidor = vj.version || '';
+        }
+      } catch (err) {
+        // Sem conexão ou arquivo indisponível — segue com a atualização local
+      }
+
+      if ('caches' in window) {
+        const chaves = await caches.keys();
+        await Promise.all(chaves.map((chave) => caches.delete(chave)));
+      }
+
+      if ('serviceWorker' in navigator) {
+        const registros = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(registros.map((registro) => registro.update().catch(() => {})));
+      }
+
+      alert(
+        `✅ Nova atualização aplicada!${versaoServidor ? `\nVersão do sistema matriz: ${versaoServidor}` : ''}\n\n` +
+        'O sistema será recarregado agora.\nSeus dados estão preservados.'
+      );
+      window.location.reload();
+    } catch (erro) {
+      alert('Não foi possível concluir a atualização: ' + (erro?.message || erro));
+      setVerificandoAtualizacao(false);
+    }
   };
 
   // Atalhos rápidos para clientes
@@ -445,6 +485,22 @@ export default function Layout({ children }) {
               </IconButton>
             </Tooltip>
           )}
+
+          <Tooltip title="Nova Atualização — buscar a versão mais recente do sistema">
+            <IconButton
+              color="inherit"
+              onClick={verificarNovaAtualizacao}
+              disabled={verificandoAtualizacao}
+              sx={{
+                mr: 1,
+                '&:hover': {
+                  background: 'rgba(255, 255, 255, 0.1)',
+                },
+              }}
+            >
+              <SystemUpdateAltIcon />
+            </IconButton>
+          </Tooltip>
 
           <IconButton
             color="inherit"
