@@ -55,6 +55,97 @@ const theme = createTheme({
   typography: {
     fontFamily: '"Inter", "Roboto", "Segoe UI", "Arial", sans-serif',
   },
+  shape: {
+    borderRadius: 10,
+  },
+  components: {
+    // Botões com efeito 3D/tecnológico: relevo, brilho superior e "afundar" ao clicar
+    MuiButton: {
+      styleOverrides: {
+        root: {
+          borderRadius: 10,
+          textTransform: 'none',
+          fontWeight: 700,
+          letterSpacing: '0.3px',
+          transition: 'all 0.2s ease',
+        },
+        contained: {
+          boxShadow:
+            '0 4px 10px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -2px 0 rgba(0, 0, 0, 0.18)',
+          '&:hover': {
+            transform: 'translateY(-2px)',
+            boxShadow:
+              '0 7px 16px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -2px 0 rgba(0, 0, 0, 0.18)',
+          },
+          '&:active': {
+            transform: 'translateY(1px)',
+            boxShadow:
+              '0 2px 5px rgba(0, 0, 0, 0.25), inset 0 2px 4px rgba(0, 0, 0, 0.2)',
+          },
+        },
+        containedPrimary: {
+          background: 'linear-gradient(180deg, #7b8ff0 0%, #667eea 45%, #5566d6 100%)',
+        },
+        containedSecondary: {
+          background: 'linear-gradient(180deg, #8a5cb8 0%, #764ba2 45%, #633d8c 100%)',
+        },
+        outlined: {
+          borderWidth: 2,
+          '&:hover': {
+            borderWidth: 2,
+            transform: 'translateY(-1px)',
+            boxShadow: '0 4px 10px rgba(0, 0, 0, 0.12)',
+          },
+        },
+      },
+    },
+    MuiIconButton: {
+      styleOverrides: {
+        root: {
+          transition: 'all 0.2s ease',
+          '&:hover': {
+            transform: 'translateY(-1px)',
+          },
+        },
+      },
+    },
+    MuiCard: {
+      styleOverrides: {
+        root: {
+          borderRadius: 14,
+          boxShadow: '0 4px 14px rgba(31, 38, 135, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.6)',
+        },
+      },
+    },
+    MuiPaper: {
+      styleOverrides: {
+        rounded: {
+          borderRadius: 12,
+        },
+      },
+    },
+    MuiDialog: {
+      styleOverrides: {
+        paper: {
+          borderRadius: 16,
+        },
+      },
+    },
+    MuiChip: {
+      styleOverrides: {
+        root: {
+          fontWeight: 600,
+        },
+      },
+    },
+    MuiOutlinedInput: {
+      styleOverrides: {
+        root: {
+          borderRadius: 10,
+        },
+      },
+    },
+  },
 });
 
 const ROUTE_TITLES = {

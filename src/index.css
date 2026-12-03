@@ -69,9 +69,28 @@ body {
   }
 
   .avoid-break,
-  .MuiTableRow-root {
+  .MuiTableRow-root,
+  tr,
+  li,
+  h1, h2, h3, h4, h5, h6 {
     page-break-inside: avoid;
     break-inside: avoid;
+  }
+
+  p {
+    orphans: 3;
+    widows: 3;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    page-break-after: avoid;
+    break-after: avoid;
+  }
+
+  td, th {
+    word-break: normal;
+    overflow-wrap: break-word;
+    hyphens: none;
   }
 
   thead {

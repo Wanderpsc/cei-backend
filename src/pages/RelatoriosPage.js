@@ -1143,9 +1143,9 @@ function RelatoriosPage() {
   table.dados { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
   table.dados thead { display: table-header-group; }
   table.dados th { background: #1565c0; color: #fff; font-size: 10.5px; padding: 5px 6px; text-align: left; border: 1px solid #1565c0; }
-  table.dados td { font-size: 10.5px; padding: 4px 6px; border: 1px solid #ccc; vertical-align: top; }
+  table.dados td { font-size: 10.5px; padding: 4px 6px; border: 1px solid #ccc; vertical-align: top; overflow-wrap: break-word; hyphens: none; }
   table.dados tbody tr:nth-child(even) td { background: #f3f6fb; }
-  table.dados tr { page-break-inside: avoid; }
+  table.dados tr { page-break-inside: avoid; break-inside: avoid; }
   h3.secao { background: #1565c0; color: #fff; font-size: 12px; padding: 4px 8px; margin: 12px 0 4px; border-radius: 3px; }
   h4.subsecao { background: #e3eaf5; font-size: 11px; padding: 3px 8px; margin: 8px 0 4px; }
   p.vazio { font-size: 11px; color: #777; }
