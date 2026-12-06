@@ -1,6 +1,6 @@
 // Service Worker CEI Biblioteca — Offline First
 // Versão incrementada a cada deploy para forçar atualização do cache
-const CACHE_VERSION = 'cei-v3.7.0';
+const CACHE_VERSION = 'cei-v3.7.1';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const DYNAMIC_CACHE = `${CACHE_VERSION}-dynamic`;
 

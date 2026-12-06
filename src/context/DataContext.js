@@ -204,14 +204,62 @@ export const DataProvider = ({ children }) => {
   };
 
   const persistInstitutionMediaSnapshot = (mediaByInstitution = {}) => {
-    const hasMedia = Object.values(mediaByInstitution).some((media) => media && Object.keys(media).length > 0);
+    // Mescla com o que já está salvo: uma instituição cujo estado em memória
+    // perdeu a mídia (ex.: merge da nuvem sem logos) não pode apagar a mídia
+    // já persistida. Remoção intencional: removerMidiaInstituicaoPersistida.
+    let existentes = {};
+    try {
+      existentes = JSON.parse(localStorage.getItem(INSTITUTION_MEDIA_STORAGE_KEY) || '{}') || {};
+    } catch (_e) {
+      existentes = {};
+    }
+
+    const combinados = { ...existentes };
+    Object.entries(mediaByInstitution || {}).forEach(([institutionId, media]) => {
+      if (media && Object.keys(media).length > 0) {
+        combinados[institutionId] = media;
+      }
+    });
+
+    const hasMedia = Object.values(combinados).some((media) => media && Object.keys(media).length > 0);
 
     if (!hasMedia) {
       localStorage.removeItem(INSTITUTION_MEDIA_STORAGE_KEY);
       return;
     }
 
-    localStorage.setItem(INSTITUTION_MEDIA_STORAGE_KEY, JSON.stringify(mediaByInstitution));
+    localStorage.setItem(INSTITUTION_MEDIA_STORAGE_KEY, JSON.stringify(combinados));
+  };
+
+  const removerMidiaInstituicaoPersistida = (institutionId, fields = INSTITUTION_MEDIA_FIELDS) => {
+    try {
+      const raw = localStorage.getItem(INSTITUTION_MEDIA_STORAGE_KEY);
+      if (!raw) return;
+
+      const mediaByInstitution = JSON.parse(raw);
+      const entry = mediaByInstitution?.[String(institutionId)];
+      if (!entry) return;
+
+      fields.forEach((field) => {
+        delete entry[field];
+      });
+
+      // logoEscola marcado como "mesmo que logoCabecalho" deixa de fazer
+      // sentido quando o logoCabecalho é removido.
+      if (!entry.logoCabecalho && entry.logoEscola === INSTITUTION_MEDIA_MESMO_LOGO) {
+        delete entry.logoEscola;
+      }
+
+      if (Object.keys(entry).length === 0) {
+        delete mediaByInstitution[String(institutionId)];
+      }
+
+      if (Object.keys(mediaByInstitution).length === 0) {
+        localStorage.removeItem(INSTITUTION_MEDIA_STORAGE_KEY);
+      } else {
+        localStorage.setItem(INSTITUTION_MEDIA_STORAGE_KEY, JSON.stringify(mediaByInstitution));
+      }
+    } catch (_e) { /* melhor esforço */ }
   };
 
   const rehydrateInstitutionMedia = (institutionList = []) => {
@@ -237,15 +285,22 @@ export const DataProvider = ({ children }) => {
           mediaResolvida.logoEscola = mediaResolvida.logoCabecalho || '';
         }
 
-        const institutionWithMedia = {
-          ...institution,
-          ...mediaResolvida
-        };
+        // Preenche apenas os campos vazios: não sobrescreve uma mídia mais
+        // recente que já esteja presente no item (ex.: logo vindo da nuvem).
+        const institutionWithMedia = { ...institution };
+        INSTITUTION_MEDIA_FIELDS.forEach((field) => {
+          if (!isEmbeddedStorageMedia(institutionWithMedia[field]) && isEmbeddedStorageMedia(mediaResolvida[field])) {
+            institutionWithMedia[field] = mediaResolvida[field];
+          }
+        });
 
-        if (mediaResolvida.logoCabecalho) {
+        if (
+          isEmbeddedStorageMedia(institutionWithMedia.logoCabecalho) &&
+          !isEmbeddedStorageMedia(institutionWithMedia.configRelatorios?.logoUrl)
+        ) {
           institutionWithMedia.configRelatorios = {
-            ...(institution.configRelatorios || {}),
-            logoUrl: mediaResolvida.logoCabecalho
+            ...(institutionWithMedia.configRelatorios || {}),
+            logoUrl: institutionWithMedia.logoCabecalho
           };
         }
 
@@ -2203,6 +2258,10 @@ export const DataProvider = ({ children }) => {
       }
     });
 
+    // Restaura emblema/logo persistidos localmente quando a cópia vinda da
+    // nuvem (ou um slice sanitizado do localStorage) chega sem as mídias embutidas.
+    mergedData.instituicoes = rehydrateInstitutionMedia(mergedData.instituicoes || []);
+
     const mergedAcademicData = rebuildAcademicStructuresFromReaders(
       {
         instituicoes: mergedData.instituicoes || localSlices.instituicoes || [],
@@ -2424,7 +2483,7 @@ export const DataProvider = ({ children }) => {
         ? snapshotUsers
         : [...usuariosPadrao, ...snapshotUsers.filter((user) => user?.perfil !== 'SuperAdmin')];
 
-      setInstituicoes(snapshotData.instituicoes || []);
+      setInstituicoes(rehydrateInstitutionMedia(snapshotData.instituicoes || []));
       setUsuarios(mergedUsers);
       setLivros(snapshotData.livros || []);
       setPatrimonio(snapshotData.patrimonio || []);
@@ -2492,7 +2551,7 @@ export const DataProvider = ({ children }) => {
           dadosNormalizados.clientes = clientesRef.current;
         }
 
-        setInstituicoes(dadosNormalizados.instituicoes || []);
+        setInstituicoes(rehydrateInstitutionMedia(dadosNormalizados.instituicoes || []));
         setLivros(dadosNormalizados.livros || []);
         setPatrimonio(dadosNormalizados.patrimonio || []);
         setClientes(dadosNormalizados.clientes || []);
@@ -3595,6 +3654,15 @@ export const DataProvider = ({ children }) => {
         localStorage.setItem(DATA_KEY, JSON.stringify(dadosStorage));
       }
     } catch (_e) { /* melhor esforço */ }
+
+    // Remoção explícita de emblema/logo: apaga também a cópia persistida da
+    // mídia, senão a reidratação restauraria a imagem que o usuário removeu.
+    const camposMidiaRemovidos = INSTITUTION_MEDIA_FIELDS.filter((campo) =>
+      Object.prototype.hasOwnProperty.call(dadosAtualizados || {}, campo) && !dadosAtualizados[campo]
+    );
+    if (camposMidiaRemovidos.length > 0) {
+      removerMidiaInstituicaoPersistida(id, camposMidiaRemovidos);
+    }
   };
 
   const ativarInstituicao = (id, diasValidade = 365) => {
@@ -5878,7 +5946,7 @@ export const DataProvider = ({ children }) => {
           const fallbackInstitutionId = inferFallbackInstitutionId(dadosImportados.data || {});
           const data = normalizeAllInstitutionData(dadosImportados.data || {}, fallbackInstitutionId);
           
-          if (data.instituicoes) setInstituicoes(data.instituicoes);
+          if (data.instituicoes) setInstituicoes(rehydrateInstitutionMedia(data.instituicoes));
           if (data.usuarios) setUsuarios(data.usuarios);
           if (data.livros) setLivros(data.livros);
           if (data.patrimonio) setPatrimonio(data.patrimonio);

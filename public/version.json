@@ -1,15 +1,14 @@
 {
-  "version": "3.7.0",
-  "buildDate": "2026-12-03",
+  "version": "3.7.1",
+  "buildDate": "2026-12-06",
   "features": [
+    "Pendências didáticas calculadas pela série de cada aluno",
+    "Relatório Didáticos por Turma usa os títulos da própria série",
+    "Emblema/logo da escola não some mais após a sincronização",
     "Menu lateral encolhível",
     "Botão Nova Atualização (atualiza o sistema das escolas com um clique)",
-    "Notificações e configurações funcionais no cabeçalho",
     "Termo de empréstimo compacto em 1 página com timbre da escola",
-    "Clube de Leitura integrado às devoluções, com comprovante timbrado",
-    "Expositor de livros da biblioteca",
-    "Busca mostra estoque total além dos disponíveis",
-    "Relatório de devoluções pendentes lista apenas atrasados"
+    "Expositor de livros da biblioteca"
   ],
-  "changes": "Atualização 3.7.0: melhorias de usabilidade, impressão e separação entre o painel do vendedor e os dados das escolas."
+  "changes": "Atualização 3.7.1: correção das pendências didáticas por série do aluno e do salvamento do emblema da escola."
 }

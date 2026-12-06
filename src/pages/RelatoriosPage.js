@@ -77,6 +77,27 @@ const buildLegacyTurmaKey = (serieNome, turmaNome) => {
   return `legacy:${normalizarTexto(serieNome)}|${normalizarTexto(turmaNome)}`;
 };
 
+const ROMANOS_SERIE_RELATORIO = { i: '1', ii: '2', iii: '3', iv: '4', v: '5', vi: '6', vii: '7', viii: '8', ix: '9' };
+
+// Extrai o número da série/ano de um texto (título de livro didático ou nome de série).
+// Ex.: "9º ANO" -> "9", "1ª SÉRIE" -> "1", "SEDUC INGLÊS 1° ANO" -> "1", "MATEMATICA PAIVA II ANO" -> "2".
+const extrairNumeroSerieRelatorio = (valor) => {
+  const texto = normalizarTexto(valor);
+  if (!texto) return '';
+
+  const matchDigito = texto.match(/(\d{1,2})\s*(?:[ºª°oa]?\s*(?:ano|serie)|[ºª°])/);
+  if (matchDigito) {
+    return String(Number(matchDigito[1]));
+  }
+
+  const matchRomano = texto.match(/\b(ix|viii|vii|vi|iv|v|iii|ii|i)\s+(?:ano|serie)\b/);
+  if (matchRomano) {
+    return ROMANOS_SERIE_RELATORIO[matchRomano[1]] || '';
+  }
+
+  return '';
+};
+
 const isAlunoRelatorio = (cliente) => {
   const tipoNormalizado = normalizarTexto(cliente?.tipo);
   const categoriaNormalizada = normalizarTexto(cliente?.categoria);
@@ -286,6 +307,68 @@ function RelatoriosPage() {
         return infoTurma.key.length > 0;
       });
   }, [clientes, turmasAcademicasMap]);
+
+  const didaticosPorNumeroSerie = useMemo(() => {
+    const map = new Map();
+    livrosDidaticosAtivos.forEach((livro) => {
+      const numeroSerie = extrairNumeroSerieRelatorio(livro.titulo);
+      if (!numeroSerie) return;
+      if (!map.has(numeroSerie)) {
+        map.set(numeroSerie, new Set());
+      }
+      map.get(numeroSerie).add(String(livro.id));
+    });
+    return map;
+  }, [livrosDidaticosAtivos]);
+
+  // Didáticos efetivamente emprestados a alunos de cada série: evita listar como
+  // pendência de um aluno os livros didáticos das demais séries da escola.
+  const didaticosEmprestadosPorSerie = useMemo(() => {
+    const alunoPorId = new Map(alunosComTurma.map((aluno) => [String(aluno.id), aluno]));
+    const map = new Map();
+
+    emprestimos.forEach((emp) => {
+      const statusNormalizado = String(emp.status || '').toLowerCase();
+      if (statusNormalizado !== 'ativo' && statusNormalizado !== 'emprestado') return;
+
+      const livroId = String(emp.livroId || '');
+      if (!livroDidaticoMap.has(livroId)) return;
+
+      const clienteId = emp.clienteId ?? emp.leitorId;
+      if (clienteId === undefined || clienteId === null) return;
+
+      const aluno = alunoPorId.get(String(clienteId));
+      if (!aluno) return;
+
+      const serieKey = normalizarTexto(obterInfoTurmaAluno(aluno, turmasAcademicasMap).nomeSerie);
+      if (!serieKey || serieKey === 'n/a') return;
+
+      if (!map.has(serieKey)) {
+        map.set(serieKey, new Set());
+      }
+      map.get(serieKey).add(livroId);
+    });
+
+    return map;
+  }, [emprestimos, alunosComTurma, livroDidaticoMap, turmasAcademicasMap]);
+
+  // União dos didáticos já emprestados na série com os didáticos cujo título
+  // indica a série (ex.: "SEDUC INGLÊS 1° ANO" para a 1ª Série).
+  const obterDidaticosEsperadosPorSerie = (nomeSerie) => {
+    const esperados = new Set();
+
+    const serieKey = normalizarTexto(nomeSerie);
+    if (serieKey && serieKey !== 'n/a') {
+      (didaticosEmprestadosPorSerie.get(serieKey) || []).forEach((livroId) => esperados.add(livroId));
+    }
+
+    const numeroSerie = extrairNumeroSerieRelatorio(nomeSerie);
+    if (numeroSerie) {
+      (didaticosPorNumeroSerie.get(numeroSerie) || []).forEach((livroId) => esperados.add(livroId));
+    }
+
+    return esperados;
+  };
 
   const getClienteByEmprestimo = (emprestimo) => {
     const clienteId = String(emprestimo?.clienteId ?? emprestimo?.leitorId ?? '').trim();
@@ -646,12 +729,14 @@ function RelatoriosPage() {
       });
 
       const totalAlunos = alunosDaTurma.length;
-      const totalTitulosDidaticos = livrosDidaticosAtivos.length;
+      const didaticosEsperadosTurma = obterDidaticosEsperadosPorSerie(grupo.serie);
+      const totalTitulosDidaticos = didaticosEsperadosTurma.size;
       const coberturaEsperada = totalAlunos * totalTitulosDidaticos;
       const coberturaAtual = emprestimosDidaticosAtivos.length;
       const pendencias = Math.max(coberturaEsperada - coberturaAtual, 0);
-      const estoqueRestante = livrosDidaticosAtivos.reduce((sum, livro) => {
-        const livroId = String(livro.id);
+      const estoqueRestante = Array.from(didaticosEsperadosTurma).reduce((sum, livroId) => {
+        const livro = livroDidaticoMap.get(livroId);
+        if (!livro) return sum;
         const totalLivro = Number(livro.quantidade) || 0;
         const ativosGlobais = ativosGlobaisPorLivro.get(livroId) || 0;
         const estoqueGlobalDisponivel = Math.max(totalLivro - ativosGlobais, 0);
@@ -692,10 +777,11 @@ function RelatoriosPage() {
   };
 
   const getRelatorioPendenciasDidaticasPorAluno = () => {
-    const didaticos = livrosDidaticosAtivos;
-
     const dados = alunosComTurma
       .map((aluno) => {
+        const infoTurma = obterInfoTurmaAluno(aluno, turmasAcademicasMap);
+        const didaticosEsperados = obterDidaticosEsperadosPorSerie(infoTurma.nomeSerie);
+
         const emprestimosAtivosAluno = emprestimos.filter((emp) => {
           const clienteId = emp.clienteId ?? emp.leitorId;
           return (
@@ -711,18 +797,18 @@ function RelatoriosPage() {
           emprestimosAtivosAluno.map((emp) => String(emp.livroId || ''))
         );
 
-        const titulosPendentes = didaticos
-          .filter((livro) => !livrosAtivosIds.has(String(livro.id)))
-          .map((livro) => livro.titulo);
-
-        const infoTurma = obterInfoTurmaAluno(aluno, turmasAcademicasMap);
+        const titulosPendentes = Array.from(didaticosEsperados)
+          .filter((livroId) => !livrosAtivosIds.has(livroId))
+          .map((livroId) => livroDidaticoMap.get(livroId)?.titulo || '')
+          .filter(Boolean)
+          .sort((a, b) => a.localeCompare(b, 'pt-BR'));
 
         return {
           nome: aluno.nome,
           serie: infoTurma.nomeSerie || 'N/A',
           turma: infoTurma.nomeTurma || 'N/A',
           matricula: aluno.matricula || 'N/A',
-          totalDidaticos: didaticos.length,
+          totalDidaticos: didaticosEsperados.size,
           comEmprestimo: livrosAtivosIds.size,
           pendentes: titulosPendentes.length,
           titulosPendentes: titulosPendentes.join(', ') || 'Nenhum'
