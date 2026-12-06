@@ -1,11 +1,10 @@
 {
-  "version": "3.7.7",
+  "version": "3.7.8",
   "buildDate": "2026-12-06",
   "features": [
-    "Leads do login DEMO gravados e listados pela nuvem (contatos comerciais não se perdem mais)",
-    "Excluir escola agora apaga também da nuvem (escolas excluídas não voltam mais)",
-    "Cobrança mensal via PIX com envio por WhatsApp/e-mail",
-    "Pagamento online Mercado Pago (PIX e cartão)"
+    "Exclusão de escola mostra quantos livros/leitores serão apagados e exige confirmação dupla quando há muitos dados",
+    "Leads do login DEMO gravados na nuvem",
+    "Exclusão de escola apaga também da nuvem"
   ],
-  "changes": "Atualização 3.7.7: leads do login demo salvos na nuvem e exclusão de escolas definitiva (sem ressuscitar pela sincronização)."
+  "changes": "Atualização 3.7.8: proteção extra na exclusão de escolas (aviso com contagem de dados e dupla confirmação)."
 }

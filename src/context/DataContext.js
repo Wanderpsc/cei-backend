@@ -3867,7 +3867,21 @@ export const DataProvider = ({ children }) => {
   };
 
   const removerInstituicao = (id) => {
-    if (window.confirm('Remover instituição apagará TODOS os dados relacionados. Continuar?')) {
+    const instituicaoAlvo = instituicoes.find(i => String(i.id) === String(id));
+    const totLivros = livros.filter(l => String(l.instituicaoId) === String(id)).length;
+    const totLeitores = clientes.filter(c => String(c.instituicaoId) === String(id)).length;
+    const aviso = `Remover "${instituicaoAlvo?.nomeInstituicao || id}" apagará TODOS os dados relacionados ` +
+      `(${totLivros} livro(s), ${totLeitores} leitor(es)), inclusive na nuvem. Continuar?`;
+    if (window.confirm(aviso)) {
+      // Trava extra: escola com muitos dados exige confirmação dupla
+      if ((totLivros + totLeitores) > 50) {
+        const confirmacaoDupla = window.confirm(
+          `⚠️ ATENÇÃO: "${instituicaoAlvo?.nomeInstituicao || id}" tem MUITOS dados ` +
+          `(${totLivros} livros, ${totLeitores} leitores). Esta ação é IRREVERSÍVEL, inclusive na nuvem. ` +
+          'Tem certeza ABSOLUTA de que é esta a escola a excluir?'
+        );
+        if (!confirmacaoDupla) return;
+      }
       registrarDemosExcluidas([id]);
       // Apagar também da nuvem, senão o pull do SuperAdmin ressuscita a escola
       if (isCloudEnabled) {
