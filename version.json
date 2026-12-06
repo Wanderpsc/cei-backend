@@ -1,15 +1,14 @@
 {
-  "version": "3.7.2",
+  "version": "3.7.3",
   "buildDate": "2026-12-06",
   "features": [
-    "Barra de atalhos com rolagem horizontal no celular (não cobre mais a tela)",
+    "Cadastro de escola aparece imediatamente no SuperAdmin (via nuvem) como pendente",
+    "SuperAdmin sincroniza todas as escolas e usuários da nuvem automaticamente",
+    "Pagamento aprovado ativa a escola pendente com data de expiração",
+    "Nova opção Pagar Depois na tela de pagamento (combinar via WhatsApp)",
+    "Barra de atalhos com rolagem horizontal no celular",
     "Página de Etiquetas paginada (não trava mais o celular)",
-    "SuperAdmin restrito às telas administrativas do negócio",
-    "Pendências didáticas calculadas pela série de cada aluno",
-    "Emblema/logo da escola não some mais após a sincronização",
-    "Menu lateral encolhível",
-    "Botão Nova Atualização (atualiza o sistema das escolas com um clique)",
-    "Expositor de livros da biblioteca"
+    "SuperAdmin restrito às telas administrativas do negócio"
   ],
-  "changes": "Atualização 3.7.2: atalhos rápidos em faixa rolável no celular, Etiquetas com paginação (fim do travamento) e bloqueio das telas de escola no perfil SuperAdmin."
+  "changes": "Atualização 3.7.3: novas escolas cadastradas aparecem na gestão do SuperAdmin mesmo de outro dispositivo, e a tela de pagamento ganhou a opção Pagar Depois."
 }

@@ -2,7 +2,7 @@ import React, { createContext, useState, useContext, useEffect, useRef } from 'r
 import apiService from '../utils/apiService';
 import { initDataProtection, createBackup } from '../utils/dataProtection';
 import { isCloudEnabled } from '../services/supabaseClient';
-import { syncFromCloud, syncToCloud, deleteFromCloud, keepAlive, subscribeToRealtimeChanges, unsubscribeFromRealtime } from '../services/syncService';
+import { syncFromCloud, syncAllFromCloud, syncToCloud, deleteFromCloud, keepAlive, subscribeToRealtimeChanges, unsubscribeFromRealtime } from '../services/syncService';
 import { garantirSessaoSupabase, encerrarSessaoSupabase } from '../services/authService';
 import { comprimirImagemDataUrl } from '../utils/imageUtils';
 
@@ -2408,8 +2408,71 @@ export const DataProvider = ({ children }) => {
     }
   };
 
+  // SuperAdmin: baixar TODAS as escolas e usuários da nuvem (cadastros feitos
+  // em outros dispositivos precisam aparecer na gestão do fornecedor).
+  const sincronizarEscolasDaNuvem = async () => {
+    if (!isCloudEnabled) return;
+
+    const resultadoInstituicoes = await syncAllFromCloud('instituicoes');
+    if (resultadoInstituicoes.success) {
+      const daNuvem = resultadoInstituicoes.data || [];
+      setInstituicoes((prev) => {
+        const porId = new Map(
+          (prev || []).map(i => [String(normalizeInstitutionId(i?.id)), i])
+        );
+        daNuvem.forEach((instNuvem) => {
+          const key = String(normalizeInstitutionId(instNuvem?.id));
+          if (!key || key === 'null' || key === '0') return;
+          const local = porId.get(key);
+          if (!local) {
+            porId.set(key, instNuvem);
+            return;
+          }
+          const tsNuvem = new Date(instNuvem.dataAtualizacao || instNuvem.dataCadastro || 0).getTime() || 0;
+          const tsLocal = new Date(local.dataAtualizacao || local.dataCadastro || 0).getTime() || 0;
+          if (tsNuvem > tsLocal) {
+            porId.set(key, { ...local, ...instNuvem });
+          }
+        });
+        return rehydrateInstitutionMedia(Array.from(porId.values()));
+      });
+    }
+
+    const resultadoUsuarios = await syncAllFromCloud('usuarios');
+    if (resultadoUsuarios.success) {
+      const usuariosNuvem = resultadoUsuarios.data || [];
+      setUsuarios((prev) => {
+        const idsLocais = new Set((prev || []).map(u => String(u?.id)));
+        const loginsLocais = new Set(
+          (prev || []).map(u => String(u?.login || '').trim().toLowerCase()).filter(Boolean)
+        );
+        const novos = usuariosNuvem.filter((u) => {
+          if (!u || idsLocais.has(String(u.id))) return false;
+          const login = String(u.login || '').trim().toLowerCase();
+          return login && !loginsLocais.has(login);
+        });
+        return novos.length > 0 ? [...prev, ...novos] : prev;
+      });
+    }
+
+    localStorage.setItem('cei_last_sync', new Date().toISOString());
+  };
+
   const sincronizarNuvemAgora = async ({ somenteBaixar = false } = {}) => {
-    if (!isCloudEnabled || !instituicaoAtiva || instituicaoAtiva === 0 || usuarioLogado?.perfil === 'SuperAdmin') {
+    if (isCloudEnabled && usuarioLogado?.perfil === 'SuperAdmin') {
+      if (sincronizando || !dadosCarregados) return;
+      try {
+        setSincronizando(true);
+        window.dispatchEvent(new Event('sync-start'));
+        await sincronizarEscolasDaNuvem();
+      } finally {
+        setSincronizando(false);
+        window.dispatchEvent(new Event('sync-end'));
+      }
+      return;
+    }
+
+    if (!isCloudEnabled || !instituicaoAtiva || instituicaoAtiva === 0) {
       await sincronizarDados();
       return;
     }
@@ -3119,6 +3182,19 @@ export const DataProvider = ({ children }) => {
     return () => clearTimeout(timeout);
   }, [instituicoes, usuarios, livros, clientes, patrimonio, emprestimos, instituicaoAtiva, dadosCarregados, usuarioLogado?.perfil]);
 
+  // SuperAdmin: pull periódico das escolas cadastradas na nuvem
+  useEffect(() => {
+    if (!dadosCarregados || !isCloudEnabled) return undefined;
+    if (usuarioLogado?.perfil !== 'SuperAdmin') return undefined;
+
+    sincronizarEscolasDaNuvem();
+    const interval = setInterval(() => {
+      sincronizarEscolasDaNuvem();
+    }, 60000);
+
+    return () => clearInterval(interval);
+  }, [dadosCarregados, usuarioLogado?.perfil]);
+
   // Verificar licenças periodicamente (a cada hora)
   useEffect(() => {
     const interval = setInterval(() => {
@@ -3591,6 +3667,24 @@ export const DataProvider = ({ children }) => {
     );
     
     if (jaExiste) {
+      // Pagamento confirmado para uma escola já registrada (cadastro pendente):
+      // ativa a licença em vez de apenas devolver o registro antigo.
+      if (instituicaoData.pagamentoConfirmado && !jaExiste.pagamentoConfirmado) {
+        const agora = new Date();
+        const diasLicenca = instituicaoData.diasLicenca || jaExiste.diasLicenca || 30;
+        const dadosConfirmacao = {
+          status: 'ativo',
+          pagamentoConfirmado: true,
+          metodoPagamento: instituicaoData.metodoPagamento || jaExiste.metodoPagamento || 'pix',
+          dataPagamento: instituicaoData.dataPagamento || agora.toISOString(),
+          ultimoPagamento: instituicaoData.ultimoPagamento || agora.toISOString(),
+          statusFinanceiro: 'em_dia',
+          dataAtivacao: agora.toISOString(),
+          dataExpiracao: new Date(agora.getTime() + diasLicenca * 24 * 60 * 60 * 1000).toISOString()
+        };
+        atualizarInstituicao(jaExiste.id, dadosConfirmacao);
+        return { ...jaExiste, ...dadosConfirmacao };
+      }
       console.warn('Instituição já cadastrada:', jaExiste);
       return jaExiste; // Retorna a instituição existente ao invés de criar duplicada
     }
@@ -3600,7 +3694,10 @@ export const DataProvider = ({ children }) => {
       id: gerarIdUnico(),
       dataCadastro: new Date().toISOString(),
       status: instituicaoData.status || 'pendente', // Usar status fornecido ou pendente
-      dataExpiracao: instituicaoData.dataExpiracao || null,
+      dataAtivacao: instituicaoData.dataAtivacao || (instituicaoData.pagamentoConfirmado ? new Date().toISOString() : null),
+      dataExpiracao: instituicaoData.dataExpiracao || (instituicaoData.pagamentoConfirmado
+        ? new Date(Date.now() + (instituicaoData.diasLicenca || 30) * 24 * 60 * 60 * 1000).toISOString()
+        : null),
       licenca: gerarCodigoLicenca(),
       // FINANCEIRO - Usar valores do plano selecionado se existirem
       plano: instituicaoData.plano || 'mensal',
@@ -3631,6 +3728,14 @@ export const DataProvider = ({ children }) => {
     };
     setUsuarios([...usuarios, adminInstituicao]);
     console.log('Usuário admin criado:', adminInstituicao);
+
+    // O cadastro público ocorre sem usuário logado (sem instituicaoAtiva),
+    // então o push automático não roda — enviar imediatamente para a nuvem
+    // para que o SuperAdmin veja a nova escola em outro dispositivo.
+    if (isCloudEnabled) {
+      syncToCloud('instituicoes', [novaInstituicao], novaInstituicao.id).catch(() => {});
+      syncToCloud('usuarios', [adminInstituicao], novaInstituicao.id).catch(() => {});
+    }
     
     return novaInstituicao;
   };
@@ -3654,6 +3759,17 @@ export const DataProvider = ({ children }) => {
         localStorage.setItem(DATA_KEY, JSON.stringify(dadosStorage));
       }
     } catch (_e) { /* melhor esforço */ }
+
+    // Propagar a atualização para a nuvem (ex.: ativação/bloqueio pelo SuperAdmin
+    // ou confirmação de pagamento) — sem mídia, que fica só no dispositivo.
+    if (isCloudEnabled) {
+      const instLocal = (instituicoesRef.current || []).find(i => String(i.id) === String(id));
+      if (instLocal) {
+        const instAtualizada = { ...instLocal, ...dadosAtualizados, dataAtualizacao: new Date().toISOString() };
+        const { sanitizedInstitutions } = extractInstitutionMediaSnapshot([instAtualizada]);
+        syncToCloud('instituicoes', sanitizedInstitutions, id).catch(() => {});
+      }
+    }
 
     // Remoção explícita de emblema/logo: apaga também a cópia persistida da
     // mídia, senão a reidratação restauraria a imagem que o usuário removeu.

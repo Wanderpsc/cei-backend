@@ -20,7 +20,7 @@ import SchoolIcon from '@mui/icons-material/School';
 import ContratoModal from '../components/ContratoModal';
 
 export default function CadastroEscolaPage() {
-  const { getPlanosAtivos } = useData();
+  const { getPlanosAtivos, adicionarInstituicao } = useData();
   const navigate = useNavigate();
   const [etapa, setEtapa] = useState(0);
   const [erro, setErro] = useState('');
@@ -374,13 +374,28 @@ export default function CadastroEscolaPage() {
 
     try {
       const planoSelecionado = planosDisponiveis.find(p => p.id === parseInt(formData.planoId));
+
+      // Registrar a escola imediatamente como PENDENTE: assim o cadastro já
+      // aparece para o SuperAdmin (via nuvem) mesmo que o pagamento falhe
+      // ou fique para depois. O pagamento aprovado ativa a licença.
+      const instituicaoPendente = adicionarInstituicao({
+        ...formData,
+        plano: planoSelecionado?.nome,
+        diasLicenca: planoSelecionado?.dias,
+        valorMensal: planoSelecionado?.valor,
+        status: 'pendente',
+        statusFinanceiro: 'pendente',
+        pagamentoConfirmado: false,
+        contratoAceite: dadosAceite
+      });
       
       // Redirecionar para a página de pagamento com dados do contrato
       navigate('/pagamento', {
         state: {
           dadosCadastro: formData,
           planoSelecionado: planoSelecionado,
-          contratoAceito: dadosAceite
+          contratoAceito: dadosAceite,
+          instituicaoId: instituicaoPendente?.id
         }
       });
     } catch (error) {

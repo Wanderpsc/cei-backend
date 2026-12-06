@@ -413,6 +413,33 @@ export const syncFromCloud = async (dataType, instituicaoId) => {
 };
 
 /**
+ * Buscar TODOS os registros de um tipo (sem filtro de instituição).
+ * Usado pelo SuperAdmin para enxergar todas as escolas cadastradas na nuvem.
+ */
+export const syncAllFromCloud = async (dataType) => {
+  if (!isCloudEnabled || !supabase) {
+    return { success: false, message: 'Cloud sync disabled' };
+  }
+
+  try {
+    const tableName = getTableName(dataType);
+    const { data, error } = await supabase
+      .from(tableName)
+      .select('*')
+      .order('created_at', { ascending: true });
+
+    if (error) throw error;
+
+    const normalizedData = (data || []).map(parseCloudData);
+    console.log(`📥 [ALL] ${normalizedData.length} ${dataType} baixados da nuvem`);
+    return { success: true, data: normalizedData };
+  } catch (error) {
+    console.error(`❌ Erro ao buscar todos ${dataType}:`, error);
+    return { success: false, error: error.message };
+  }
+};
+
+/**
  * Sincronização bidirecional inteligente
  */
 export const smartSync = async (dataType, localData, instituicaoId) => {
@@ -697,6 +724,7 @@ export const unsubscribeFromRealtime = (channel) => {
 export default {
   syncToCloud,
   syncFromCloud,
+  syncAllFromCloud,
   deleteFromCloud,
   smartSync,
   backupToCloud,

@@ -25,6 +25,8 @@ import CreditCardIcon from '@mui/icons-material/CreditCard';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import LockIcon from '@mui/icons-material/Lock';
+import ScheduleIcon from '@mui/icons-material/Schedule';
+import WhatsAppIcon from '@mui/icons-material/WhatsApp';
 
 export default function PagamentoPage() {
   const navigate = useNavigate();
@@ -35,6 +37,7 @@ export default function PagamentoPage() {
   const [processando, setProcessando] = useState(false);
   const [sucesso, setSucesso] = useState(false);
   const [erro, setErro] = useState('');
+  const [concluidoSemPagamento, setConcluidoSemPagamento] = useState(false);
   
   // Estados PIX
   const [pixQRCode, setPixQRCode] = useState('');
@@ -111,7 +114,7 @@ export default function PagamentoPage() {
       }
     } catch (error) {
       console.error('Erro ao gerar PIX:', error);
-      setErro('Erro ao conectar com o servidor. Verifique se o backend está rodando.');
+      setErro('Pagamento online indisponível no momento. Use a aba "Pagar Depois" — seu cadastro já foi registrado e a escola será ativada após a confirmação do pagamento.');
     } finally {
       setProcessando(false);
     }
@@ -310,7 +313,7 @@ export default function PagamentoPage() {
       let mensagemErro = 'Erro ao processar pagamento. ';
       
       if (error.message.includes('Failed to fetch') || error.message.includes('NetworkError')) {
-        mensagemErro += 'Verifique sua conexão ou se o backend está rodando.';
+        mensagemErro += 'Pagamento online indisponível no momento. Use a aba "Pagar Depois" para concluir o cadastro.';
       } else if (error.message.includes('token')) {
         mensagemErro += 'Erro ao validar dados do cartão.';
       } else {
@@ -367,6 +370,33 @@ export default function PagamentoPage() {
         ? `À vista - R$ ${valorTotal.toFixed(2)}` 
         : `${i}x de R$ ${valorParcela} ${i > 3 ? '(com juros)' : 'sem juros'}`
     });
+  }
+
+  if (concluidoSemPagamento) {
+    return (
+      <Container maxWidth="sm">
+        <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}>
+          <Paper elevation={3} sx={{ p: 4, width: '100%', textAlign: 'center' }}>
+            <CheckCircleIcon sx={{ fontSize: 80, color: 'success.main', mb: 2 }} />
+            <Typography variant="h4" gutterBottom color="success.main">
+              Cadastro Recebido!
+            </Typography>
+            <Typography variant="body1" color="text.secondary" sx={{ mb: 2 }}>
+              A escola <strong>{dadosCadastro.nomeInstituicao}</strong> foi registrada e está
+              aguardando a confirmação do pagamento.
+            </Typography>
+            <Alert severity="info" sx={{ mb: 3, textAlign: 'left' }}>
+              Assim que o pagamento for confirmado pelo fornecedor, sua licença será ativada
+              e você poderá entrar com o login <strong>{dadosCadastro.loginAdmin}</strong> e a
+              senha cadastrada.
+            </Alert>
+            <Button variant="contained" size="large" onClick={() => navigate('/login')}>
+              Ir para o Login
+            </Button>
+          </Paper>
+        </Box>
+      </Container>
+    );
   }
 
   if (sucesso) {
@@ -452,6 +482,11 @@ export default function PagamentoPage() {
               <Tab 
                 icon={<CreditCardIcon />} 
                 label="Cartão de Crédito" 
+                iconPosition="start"
+              />
+              <Tab
+                icon={<ScheduleIcon />}
+                label="Pagar Depois"
                 iconPosition="start"
               />
             </Tabs>
@@ -715,6 +750,47 @@ export default function PagamentoPage() {
                     startIcon={processando ? <CircularProgress size={20} /> : <PaymentIcon />}
                   >
                     {processando ? 'Processando...' : `Pagar R$ ${valorTotal.toFixed(2)}`}
+                  </Button>
+                </Grid>
+              </Grid>
+            </Box>
+          )}
+
+          {/* Aba Pagar Depois */}
+          {abaAtiva === 2 && (
+            <Box>
+              <Alert severity="success" sx={{ mb: 3 }}>
+                <Typography variant="body2">
+                  <strong>Seu cadastro já foi registrado!</strong><br />
+                  A escola <strong>{dadosCadastro.nomeInstituicao}</strong> está aguardando a
+                  confirmação do pagamento. Você pode combinar o pagamento diretamente com o
+                  fornecedor (PIX, transferência ou boleto) e o acesso será liberado assim que
+                  ele confirmar.
+                </Typography>
+              </Alert>
+
+              <Grid container spacing={2}>
+                <Grid item xs={12} sm={6}>
+                  <Button
+                    fullWidth
+                    variant="outlined"
+                    color="success"
+                    size="large"
+                    startIcon={<WhatsAppIcon />}
+                    onClick={() => window.open(`https://wa.me/5589981398723?text=${encodeURIComponent(`Olá! Acabei de cadastrar a escola ${dadosCadastro.nomeInstituicao} no CEI e quero combinar o pagamento do plano ${planoSelecionado.nome} (R$ ${valorTotal.toFixed(2)}).`)}`, '_blank')}
+                  >
+                    Combinar pelo WhatsApp
+                  </Button>
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <Button
+                    fullWidth
+                    variant="contained"
+                    size="large"
+                    startIcon={<CheckCircleIcon />}
+                    onClick={() => setConcluidoSemPagamento(true)}
+                  >
+                    Concluir — Pagar Depois
                   </Button>
                 </Grid>
               </Grid>
