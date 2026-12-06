@@ -237,7 +237,7 @@ Deno.serve(async (req) => {
                 </table>
                 <div style="background:#f5f7fa;border-radius:8px;padding:14px;margin:14px 0">
                   <p style="margin:0 0 6px"><strong>Seu acesso:</strong></p>
-                  <p style="margin:0">Site: <a href="https://cei-sistema-biblioteca.surge.sh">cei-sistema-biblioteca.surge.sh</a><br/>
+                  <p style="margin:0">Site: <a href="https://ceibiblioteca.com.br">ceibiblioteca.com.br</a><br/>
                   Login: <strong>${body.loginAdmin || '-'}</strong><br/>
                   Senha: a que você cadastrou</p>
                 </div>

@@ -1,12 +1,10 @@
 {
-  "version": "3.7.11",
+  "version": "3.7.12",
   "buildDate": "2026-12-06",
   "features": [
-    "Diagrama do Sistema atualizado com as inovações de dezembro/2026",
-    "Catálogo de códigos-fonte regenerado",
-    "Backup completo dos dados da nuvem (06/12/2026)",
-    "E-mail automático de confirmação de compra ao comprador",
-    "Pagamentos Mercado Pago via Supabase Edge Function"
+    "Novo endereço oficial: ceibiblioteca.com.br (domínio próprio com HTTPS)",
+    "SEO completo: canonical, OpenGraph, dados estruturados e sitemap no domínio novo",
+    "Políticas de privacidade e termos de uso publicados no site"
   ],
-  "changes": "Atualização 3.7.11: Diagrama do Sistema e catálogo de fontes atualizados; backup da nuvem de 06/12/2026."
+  "changes": "Atualização 3.7.12: publicação no domínio próprio ceibiblioteca.com.br (GitHub Pages) com SEO completo para indexação no Google."
 }
