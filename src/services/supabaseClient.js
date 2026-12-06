@@ -120,6 +120,10 @@ export const supabase = isSupabaseConfigured
 // Status da conexão
 export const isCloudEnabled = isSupabaseConfigured;
 
+// Endpoints das Edge Functions (pagamentos etc.) — a anon key é pública por definição
+export const supabaseFunctionsUrl = isSupabaseConfigured ? `${supabaseUrl}/functions/v1` : '';
+export const supabasePublicAnonKey = isSupabaseConfigured ? supabaseAnonKey : '';
+
 // Log de status
 if (isSupabaseConfigured) {
   console.log(`☁️ Supabase configurado (${cloudConfigSource}):`, supabaseUrl);

@@ -25,6 +25,7 @@ import CreditCardIcon from '@mui/icons-material/CreditCard';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import LockIcon from '@mui/icons-material/Lock';
+import { chamarPagamentos } from '../services/pagamentoApi';
 import ScheduleIcon from '@mui/icons-material/Schedule';
 import WhatsAppIcon from '@mui/icons-material/WhatsApp';
 
@@ -69,8 +70,6 @@ export default function PagamentoPage() {
   const valorTotal = planoSelecionado.valor;
   const valorPorDia = (valorTotal / planoSelecionado.dias).toFixed(2);
 
-  // URL da API (altere quando fizer deploy do backend)
-  const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:3001';
   const MERCADOPAGO_PUBLIC_KEY = process.env.REACT_APP_MERCADOPAGO_PUBLIC_KEY || 'APP_USR-7c4ec711-2b61-41f4-93fd-c4a2c8b10672';
 
   // Gerar PIX
@@ -79,22 +78,14 @@ export default function PagamentoPage() {
     setErro('');
     
     try {
-      const response = await fetch(`${API_URL}/api/create-pix-payment`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          amount: valorTotal,
-          email: dadosCadastro.email,
-          cpf: dadosCadastro.cpfResponsavel.replace(/\D/g, ''),
-          nome: dadosCadastro.nomeResponsavel,
-          instituicaoId: `INST-${Date.now()}`,
-          plano: planoSelecionado.nome
-        })
+      const data = await chamarPagamentos('create-pix', {
+        amount: valorTotal,
+        email: dadosCadastro.email,
+        cpf: dadosCadastro.cpfResponsavel.replace(/\D/g, ''),
+        nome: dadosCadastro.nomeResponsavel,
+        instituicaoId: location.state?.instituicaoId || `INST-${Date.now()}`,
+        plano: planoSelecionado.nome
       });
-
-      const data = await response.json();
 
       if (data.success && data.payment) {
         // QR Code real do Mercado Pago
@@ -128,8 +119,7 @@ export default function PagamentoPage() {
     // Verificar a cada 5 segundos
     const intervalo = setInterval(async () => {
       try {
-        const response = await fetch(`${API_URL}/api/check-payment/${paymentId}`);
-        const data = await response.json();
+        const data = await chamarPagamentos('check-payment', { paymentId });
         
         if (data.success && data.status === 'approved') {
           clearInterval(intervalo);
@@ -250,31 +240,19 @@ export default function PagamentoPage() {
 
       console.log('✅ Token do cartão criado:', response.id);
 
-      // Enviar pagamento para o backend
-      console.log('📤 Enviando para backend:', `${API_URL}/api/create-card-payment`);
-      
-      const paymentResponse = await fetch(`${API_URL}/api/create-card-payment`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          cardToken: response.id,
-          amount: valorTotal,
-          installments: parseInt(dadosCartao.parcelas),
-          email: dadosCadastro.email,
-          nome: dadosCadastro.nomeResponsavel,
-          cpf: dadosCadastro.cpfResponsavel.replace(/\D/g, ''),
-          instituicaoId: `INST-${Date.now()}`,
-          plano: planoSelecionado.nome
-        })
+      // Enviar pagamento para o backend (Edge Function)
+      console.log('📤 Enviando pagamento com cartão...');
+
+      const data = await chamarPagamentos('create-card', {
+        cardToken: response.id,
+        amount: valorTotal,
+        installments: parseInt(dadosCartao.parcelas),
+        email: dadosCadastro.email,
+        nome: dadosCadastro.nomeResponsavel,
+        cpf: dadosCadastro.cpfResponsavel.replace(/\D/g, ''),
+        instituicaoId: location.state?.instituicaoId || `INST-${Date.now()}`,
+        plano: planoSelecionado.nome
       });
-
-      if (!paymentResponse.ok) {
-        throw new Error(`Erro HTTP: ${paymentResponse.status}`);
-      }
-
-      const data = await paymentResponse.json();
 
       console.log('📥 Resposta do backend:', data);
 

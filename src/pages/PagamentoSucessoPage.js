@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useData } from '../context/DataContext';
+import { chamarPagamentos } from '../services/pagamentoApi';
 import {
   Container,
   Paper,
@@ -25,7 +26,6 @@ export default function PagamentoSucessoPage() {
   const { adicionarInstituicao, gerarNotaFiscalAutomaticaPagamento } = useData();
   const { dadosCadastro, planoSelecionado, metodoPagamento, parcelas, transacaoId } = location.state || {};
   const [instituicaoJaCadastrada, setInstituicaoJaCadastrada] = React.useState(false);
-  const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:3001';
 
   useEffect(() => {
     // Redirecionar se não houver dados
@@ -64,12 +64,7 @@ export default function PagamentoSucessoPage() {
           });
 
           try {
-            await fetch(`${API_URL}/api/send-purchase-confirmation`, {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json'
-              },
-              body: JSON.stringify({
+            await chamarPagamentos('purchase-confirmation', {
                 compradorEmail: dadosCadastro.email,
                 compradorNome: dadosCadastro.nomeResponsavel,
                 instituicaoNome: dadosCadastro.nomeInstituicao,
@@ -83,7 +78,6 @@ export default function PagamentoSucessoPage() {
                 notaCompetencia: notaGerada?.competencia,
                 notaChaveControle: notaGerada?.chaveControle,
                 loginAdmin: dadosCadastro.loginAdmin
-              })
             });
           } catch (emailError) {
             console.error('Erro ao enviar e-mails de confirmação:', emailError);
@@ -105,7 +99,6 @@ export default function PagamentoSucessoPage() {
     planoSelecionado,
     metodoPagamento,
     transacaoId,
-    API_URL,
     navigate,
     adicionarInstituicao,
     gerarNotaFiscalAutomaticaPagamento,

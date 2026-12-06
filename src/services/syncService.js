@@ -204,6 +204,20 @@ const parseCloudData = (cloudItem) => {
 };
 
 const mapItemToCloudRow = (dataType, item, instituicaoId) => {
+  if (dataType === 'planos') {
+    // Planos são globais (sem instituicao_id): preços definidos pelo SuperAdmin
+    return {
+      id: item.id,
+      nome: item.nome || `Plano ${item.id}`,
+      dias: item.dias || 30,
+      valor: item.valor ?? 0,
+      ativo: item.ativo !== false,
+      dados: item,
+      updated_at: new Date().toISOString(),
+      created_at: item.dataCadastro || item.created_at || undefined
+    };
+  }
+
   if (dataType === 'instituicoes') {
     return {
       id: item.id,
@@ -501,6 +515,7 @@ const getTableName = (dataType) => {
     'patrimonio': 'patrimonio',
     'usuarios': 'usuarios',
     'instituicoes': 'instituicoes',
+    'planos': 'planos',
     'clubeLeitura': 'clube_leitura',
     'notasFiscais': 'notas_fiscais'
   };
@@ -524,7 +539,7 @@ export const deleteFromCloud = async (dataType, id, instituicaoId) => {
       .delete()
       .eq('id', id);
 
-    if (dataType !== 'instituicoes') {
+    if (dataType !== 'instituicoes' && dataType !== 'planos') {
       query = query.eq('instituicao_id', instituicaoId);
     }
 

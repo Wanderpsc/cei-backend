@@ -2455,6 +2455,18 @@ export const DataProvider = ({ children }) => {
       });
     }
 
+    // Planos: nuvem é a fonte da verdade; se a nuvem estiver vazia, semear
+    // com os planos locais do SuperAdmin.
+    const resultadoPlanos = await syncAllFromCloud('planos');
+    if (resultadoPlanos.success) {
+      const planosNuvem = resultadoPlanos.data || [];
+      if (planosNuvem.length > 0) {
+        setPlanos(planosNuvem);
+      } else if (Array.isArray(planos) && planos.length > 0) {
+        await syncToCloud('planos', planos, 0);
+      }
+    }
+
     localStorage.setItem('cei_last_sync', new Date().toISOString());
   };
 
@@ -2663,6 +2675,17 @@ export const DataProvider = ({ children }) => {
   // Keep-alive: pinga o Supabase ao iniciar para evitar pausa por inatividade
   useEffect(() => {
     keepAlive();
+  }, []);
+
+  // Planos são globais: baixar da nuvem na abertura para que o cadastro público
+  // (sem login) mostre os preços atuais definidos pelo SuperAdmin.
+  useEffect(() => {
+    if (!isCloudEnabled) return;
+    syncAllFromCloud('planos').then((resultado) => {
+      if (resultado.success && Array.isArray(resultado.data) && resultado.data.length > 0) {
+        setPlanos(resultado.data);
+      }
+    }).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -6161,17 +6184,29 @@ export const DataProvider = ({ children }) => {
       ativo: true
     };
     setPlanos([...planos, novoPlano]);
+    // Planos são globais: subir para a nuvem para o cadastro público ver o preço novo
+    if (isCloudEnabled) {
+      syncToCloud('planos', [novoPlano], 0).catch(() => {});
+    }
     return novoPlano;
   };
 
   const atualizarPlano = (id, dadosAtualizados) => {
-    setPlanos(planos.map(plano => 
+    const novosPlanos = planos.map(plano =>
       plano.id === id ? { ...plano, ...dadosAtualizados } : plano
-    ));
+    );
+    setPlanos(novosPlanos);
+    const planoAtualizado = novosPlanos.find(p => p.id === id);
+    if (isCloudEnabled && planoAtualizado) {
+      syncToCloud('planos', [planoAtualizado], 0).catch(() => {});
+    }
   };
 
   const removerPlano = (id) => {
     setPlanos(planos.filter(plano => plano.id !== id));
+    if (isCloudEnabled) {
+      deleteFromCloud('planos', id, 0).catch(() => {});
+    }
   };
 
   const getPlanosAtivos = () => {
