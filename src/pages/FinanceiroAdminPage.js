@@ -65,6 +65,7 @@ export default function FinanceiroAdminPage() {
   const [valorCobranca, setValorCobranca] = useState('');
   const [referenciaCobranca, setReferenciaCobranca] = useState('');
   const [copiadoPix, setCopiadoPix] = useState(false);
+  const [reciboCobranca, setReciboCobranca] = useState(null);
 
   const instituicoesAtivas = instituicoes.filter(i => i.status !== 'pendente');
 
@@ -115,6 +116,7 @@ export default function FinanceiroAdminPage() {
     setReferenciaCobranca(`${String(hoje.getMonth() + 1).padStart(2, '0')}/${hoje.getFullYear()}`);
     setPixCobranca(null);
     setCopiadoPix(false);
+    setReciboCobranca(null);
     setDialogPix(true);
   };
 
@@ -155,6 +157,8 @@ export default function FinanceiroAdminPage() {
       '',
       pixCobranca?.qr_code || '',
       '',
+      pixCobranca?.ticket_url ? `Prefere escanear o QR Code? Abra este link: ${pixCobranca.ticket_url}` : '',
+      '',
       'Após a confirmação do pagamento, a licença é renovada. Qualquer dúvida, estou à disposição!'
     ].join('\n');
   };
@@ -192,9 +196,11 @@ export default function FinanceiroAdminPage() {
     try {
       const data = await chamarPagamentos('check-payment', { paymentId: pixCobranca.id });
       if (data.success && data.status === 'approved') {
+        const expiracaoAtual = instituicaoSelecionada.dataExpiracao ? new Date(instituicaoSelecionada.dataExpiracao) : null;
+        const base = expiracaoAtual && expiracaoAtual > new Date() ? expiracaoAtual : new Date();
+        const novaValidade = new Date(base.getTime() + 30 * 24 * 60 * 60 * 1000);
         registrarPagamento(instituicaoSelecionada.id, parseFloat(valorCobranca), 'pix', 30);
-        alert('✅ Pagamento confirmado! Licença renovada por mais 30 dias.');
-        setDialogPix(false);
+        setReciboCobranca({ validade: novaValidade.toLocaleDateString('pt-BR') });
       } else if (data.success) {
         alert(`Pagamento ainda não confirmado (status: ${data.status || 'pendente'}).`);
       } else {
@@ -205,6 +211,29 @@ export default function FinanceiroAdminPage() {
     } finally {
       setVerificandoPix(false);
     }
+  };
+
+  const montarMensagemRecibo = () => [
+    '✅ Pagamento confirmado - Sistema CEI - Gerenciamento de Biblioteca',
+    '',
+    `Escola: ${instituicaoSelecionada?.nomeInstituicao || ''}`,
+    `Referência: ${referenciaCobranca}`,
+    `Valor: R$ ${Number(valorCobranca || 0).toFixed(2)}`,
+    `Licença renovada até: ${reciboCobranca?.validade || ''}`,
+    '',
+    'Obrigado pela parceria!'
+  ].join('\n');
+
+  const handleReciboWhatsApp = () => {
+    const fone = obterTelefoneWhatsApp();
+    const texto = encodeURIComponent(montarMensagemRecibo());
+    window.open(fone ? `https://wa.me/${fone}?text=${texto}` : `https://wa.me/?text=${texto}`, '_blank');
+  };
+
+  const handleReciboEmail = () => {
+    const destino = instituicaoSelecionada?.email || instituicaoSelecionada?.emailResponsavel || '';
+    const assunto = encodeURIComponent(`Pagamento confirmado - CEI - ${referenciaCobranca}`);
+    window.open(`mailto:${destino}?subject=${assunto}&body=${encodeURIComponent(montarMensagemRecibo())}`, '_self');
   };
 
   const handleVerHistorico = (instituicao) => {
@@ -557,7 +586,28 @@ export default function FinanceiroAdminPage() {
                 </Grid>
               </Grid>
 
-              {!pixCobranca ? (
+              {reciboCobranca ? (
+                <>
+                  <Alert severity="success" sx={{ mb: 2 }}>
+                    <strong>Pagamento confirmado!</strong> Licença renovada até {reciboCobranca.validade}.
+                  </Alert>
+                  <Typography variant="body2" sx={{ mb: 2 }}>
+                    Envie a confirmação para a escola:
+                  </Typography>
+                  <Grid container spacing={1}>
+                    <Grid item xs={12} sm={6}>
+                      <Button fullWidth variant="contained" color="success" startIcon={<WhatsAppIcon />} onClick={handleReciboWhatsApp}>
+                        Confirmar por WhatsApp
+                      </Button>
+                    </Grid>
+                    <Grid item xs={12} sm={6}>
+                      <Button fullWidth variant="contained" color="info" startIcon={<EmailIcon />} onClick={handleReciboEmail}>
+                        Confirmar por E-mail
+                      </Button>
+                    </Grid>
+                  </Grid>
+                </>
+              ) : !pixCobranca ? (
                 <Button
                   fullWidth
                   variant="contained"
