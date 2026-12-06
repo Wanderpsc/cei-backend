@@ -79,7 +79,10 @@ Deno.serve(async (req) => {
           payer: {
             email: body.email,
             first_name: body.nome,
-            identification: { type: 'CPF', number: String(body.cpf || '') },
+            // CPF é opcional no PIX (cobranças mensais podem não ter o CPF salvo)
+            ...(String(body.cpf || '').replace(/\D/g, '')
+              ? { identification: { type: 'CPF', number: String(body.cpf || '').replace(/\D/g, '') } }
+              : {}),
           },
           external_reference: String(body.instituicaoId || ''),
         }),

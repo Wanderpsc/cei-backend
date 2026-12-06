@@ -3909,7 +3909,7 @@ export const DataProvider = ({ children }) => {
 
   // ==================== FUNÇÕES FINANCEIRAS ====================
   
-  const registrarPagamento = (instituicaoId, valor, metodoPagamento = 'manual') => {
+  const registrarPagamento = (instituicaoId, valor, metodoPagamento = 'manual', diasRenovacao = null) => {
     const instituicao = instituicoes.find(i => i.id === instituicaoId);
     if (!instituicao) return;
 
@@ -3924,11 +3924,22 @@ export const DataProvider = ({ children }) => {
 
     const pagamentosAtualizados = [...(instituicao.pagamentos || []), pagamento];
     
-    atualizarInstituicao(instituicaoId, {
+    const atualizacao = {
       pagamentos: pagamentosAtualizados,
       statusFinanceiro: 'em_dia',
       ultimoPagamento: pagamento.dataPagamento
-    });
+    };
+
+    // Renovação: estende a licença a partir do vencimento atual (ou de hoje,
+    // se já vencida), sem perder dias pagos antecipadamente.
+    if (diasRenovacao && Number(diasRenovacao) > 0) {
+      const expiracaoAtual = instituicao.dataExpiracao ? new Date(instituicao.dataExpiracao) : null;
+      const base = expiracaoAtual && expiracaoAtual > new Date() ? expiracaoAtual : new Date();
+      atualizacao.dataExpiracao = new Date(base.getTime() + Number(diasRenovacao) * 24 * 60 * 60 * 1000).toISOString();
+      atualizacao.status = 'ativo';
+    }
+
+    atualizarInstituicao(instituicaoId, atualizacao);
   };
 
   const verificarInadimplencia = (instituicaoId) => {

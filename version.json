@@ -1,12 +1,11 @@
 {
-  "version": "3.7.4",
+  "version": "3.7.5",
   "buildDate": "2026-12-06",
   "features": [
+    "Cobrança mensal via PIX na Gestão Financeira (gera novo PIX e envia por WhatsApp/e-mail)",
+    "Verificação do pagamento com renovação automática de +30 dias",
     "Pagamento online Mercado Pago (PIX e cartão) via Supabase Edge Function",
-    "Notificação de compra no WhatsApp do fornecedor",
-    "Preços dos planos editáveis no SuperAdmin e sincronizados na nuvem",
-    "Cadastro de escola aparece imediatamente no SuperAdmin como pendente",
-    "Opção Pagar Depois na tela de pagamento"
+    "Preços dos planos editáveis no SuperAdmin e sincronizados na nuvem"
   ],
-  "changes": "Atualização 3.7.4: pagamentos Mercado Pago reativados (PIX/cartão) e planos com preços sincronizados pela nuvem."
+  "changes": "Atualização 3.7.5: cobrança mensal com novo PIX enviado por WhatsApp e e-mail, com renovação automática da licença ao confirmar o pagamento."
 }

@@ -34,6 +34,12 @@ import ReceiptIcon from '@mui/icons-material/Receipt';
 import NotificationsIcon from '@mui/icons-material/Notifications';
 import FilterListIcon from '@mui/icons-material/FilterList';
 import RefreshIcon from '@mui/icons-material/Refresh';
+import QrCode2Icon from '@mui/icons-material/QrCode2';
+import WhatsAppIcon from '@mui/icons-material/WhatsApp';
+import EmailIcon from '@mui/icons-material/Email';
+import ContentCopyIcon from '@mui/icons-material/ContentCopy';
+import { CircularProgress } from '@mui/material';
+import { chamarPagamentos } from '../services/pagamentoApi';
 
 export default function FinanceiroAdminPage() {
   const { 
@@ -50,6 +56,15 @@ export default function FinanceiroAdminPage() {
   const [valorPagamento, setValorPagamento] = useState('');
   const [metodoPagamento, setMetodoPagamento] = useState('manual');
   const [filtroStatus, setFiltroStatus] = useState('todos');
+
+  // Cobrança mensal via PIX (Mercado Pago) com envio por e-mail/WhatsApp
+  const [dialogPix, setDialogPix] = useState(false);
+  const [pixCobranca, setPixCobranca] = useState(null);
+  const [gerandoPix, setGerandoPix] = useState(false);
+  const [verificandoPix, setVerificandoPix] = useState(false);
+  const [valorCobranca, setValorCobranca] = useState('');
+  const [referenciaCobranca, setReferenciaCobranca] = useState('');
+  const [copiadoPix, setCopiadoPix] = useState(false);
 
   const instituicoesAtivas = instituicoes.filter(i => i.status !== 'pendente');
 
@@ -91,6 +106,105 @@ export default function FinanceiroAdminPage() {
     setDialogPagamento(false);
     setInstituicaoSelecionada(null);
     setValorPagamento('');
+  };
+
+  const handleAbrirCobrancaPix = (instituicao) => {
+    setInstituicaoSelecionada(instituicao);
+    setValorCobranca((instituicao.valorMensal ?? 97).toFixed(2));
+    const hoje = new Date();
+    setReferenciaCobranca(`${String(hoje.getMonth() + 1).padStart(2, '0')}/${hoje.getFullYear()}`);
+    setPixCobranca(null);
+    setCopiadoPix(false);
+    setDialogPix(true);
+  };
+
+  const handleGerarPixCobranca = async () => {
+    if (!instituicaoSelecionada || !valorCobranca) return;
+    setGerandoPix(true);
+    try {
+      const data = await chamarPagamentos('create-pix', {
+        amount: parseFloat(valorCobranca),
+        email: instituicaoSelecionada.email || instituicaoSelecionada.emailResponsavel || 'contato@cei.com.br',
+        cpf: String(instituicaoSelecionada.cpfResponsavel || '').replace(/\D/g, ''),
+        nome: instituicaoSelecionada.nomeResponsavel || instituicaoSelecionada.nomeInstituicao,
+        instituicaoId: instituicaoSelecionada.id,
+        plano: `Mensalidade ${referenciaCobranca} - ${instituicaoSelecionada.nomeInstituicao}`
+      });
+      if (data.success && data.payment) {
+        setPixCobranca(data.payment);
+      } else {
+        alert('Erro ao gerar PIX: ' + (data.error || 'tente novamente.'));
+      }
+    } catch (error) {
+      alert('Erro ao gerar PIX: ' + (error?.message || error));
+    } finally {
+      setGerandoPix(false);
+    }
+  };
+
+  const montarMensagemCobranca = () => {
+    const nomeResp = instituicaoSelecionada?.nomeResponsavel ? ` ${instituicaoSelecionada.nomeResponsavel}` : '';
+    return [
+      `Olá${nomeResp}! Segue a cobrança da renovação mensal do Sistema CEI - Gerenciamento de Biblioteca.`,
+      '',
+      `Escola: ${instituicaoSelecionada?.nomeInstituicao || ''}`,
+      `Referência: ${referenciaCobranca}`,
+      `Valor: R$ ${Number(valorCobranca || 0).toFixed(2)}`,
+      '',
+      'PIX Copia e Cola (no app do banco, escolha PIX > Copia e Cola e cole o código abaixo):',
+      '',
+      pixCobranca?.qr_code || '',
+      '',
+      'Após a confirmação do pagamento, a licença é renovada. Qualquer dúvida, estou à disposição!'
+    ].join('\n');
+  };
+
+  const obterTelefoneWhatsApp = () => {
+    const bruto = String(instituicaoSelecionada?.telefoneResponsavel || instituicaoSelecionada?.telefone || '').replace(/\D/g, '');
+    if (!bruto) return '';
+    return bruto.startsWith('55') ? bruto : `55${bruto}`;
+  };
+
+  const handleEnviarWhatsApp = () => {
+    const fone = obterTelefoneWhatsApp();
+    const texto = encodeURIComponent(montarMensagemCobranca());
+    const url = fone ? `https://wa.me/${fone}?text=${texto}` : `https://wa.me/?text=${texto}`;
+    window.open(url, '_blank');
+  };
+
+  const handleEnviarEmail = () => {
+    const destino = instituicaoSelecionada?.email || instituicaoSelecionada?.emailResponsavel || '';
+    const assunto = encodeURIComponent(`Renovação mensal CEI - ${referenciaCobranca} - ${instituicaoSelecionada?.nomeInstituicao || ''}`);
+    const corpo = encodeURIComponent(montarMensagemCobranca());
+    window.open(`mailto:${destino}?subject=${assunto}&body=${corpo}`, '_self');
+  };
+
+  const handleCopiarPix = () => {
+    if (!pixCobranca?.qr_code) return;
+    navigator.clipboard.writeText(pixCobranca.qr_code);
+    setCopiadoPix(true);
+    setTimeout(() => setCopiadoPix(false), 2000);
+  };
+
+  const handleVerificarPixCobranca = async () => {
+    if (!pixCobranca?.id || !instituicaoSelecionada) return;
+    setVerificandoPix(true);
+    try {
+      const data = await chamarPagamentos('check-payment', { paymentId: pixCobranca.id });
+      if (data.success && data.status === 'approved') {
+        registrarPagamento(instituicaoSelecionada.id, parseFloat(valorCobranca), 'pix', 30);
+        alert('✅ Pagamento confirmado! Licença renovada por mais 30 dias.');
+        setDialogPix(false);
+      } else if (data.success) {
+        alert(`Pagamento ainda não confirmado (status: ${data.status || 'pendente'}).`);
+      } else {
+        alert('Erro ao verificar: ' + (data.error || ''));
+      }
+    } catch (error) {
+      alert('Erro ao verificar: ' + (error?.message || error));
+    } finally {
+      setVerificandoPix(false);
+    }
   };
 
   const handleVerHistorico = (instituicao) => {
@@ -328,11 +442,22 @@ export default function FinanceiroAdminPage() {
                           </IconButton>
                         </Tooltip>
                         
-                        {diasVencimento !== null && diasVencimento < 5 && diasVencimento > 0 && (
-                          <Tooltip title="Enviar Lembrete">
+                        <Tooltip title="Cobrar renovação — novo PIX por e-mail/WhatsApp">
+                          <IconButton
+                            color="success"
+                            size="small"
+                            onClick={() => handleAbrirCobrancaPix(instituicao)}
+                          >
+                            <QrCode2Icon />
+                          </IconButton>
+                        </Tooltip>
+
+                        {diasVencimento !== null && diasVencimento < 5 && (
+                          <Tooltip title="Enviar Lembrete de Vencimento (PIX)">
                             <IconButton
                               color="warning"
                               size="small"
+                              onClick={() => handleAbrirCobrancaPix(instituicao)}
                             >
                               <NotificationsIcon />
                             </IconButton>
@@ -395,6 +520,110 @@ export default function FinanceiroAdminPage() {
           <Button onClick={handleRegistrarPagamento} variant="contained" color="primary">
             Confirmar Pagamento
           </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Dialog Cobrança PIX mensal */}
+      <Dialog open={dialogPix} onClose={() => setDialogPix(false)} maxWidth="sm" fullWidth>
+        <DialogTitle>💰 Cobrança Mensal via PIX</DialogTitle>
+        <DialogContent>
+          {instituicaoSelecionada && (
+            <>
+              <Alert severity="info" sx={{ mb: 2 }}>
+                <strong>{instituicaoSelecionada.nomeInstituicao}</strong>
+                {instituicaoSelecionada.email ? ` — ${instituicaoSelecionada.email}` : ''}
+              </Alert>
+
+              <Grid container spacing={2} sx={{ mb: 2 }}>
+                <Grid item xs={6}>
+                  <TextField
+                    fullWidth
+                    label="Valor"
+                    type="number"
+                    value={valorCobranca}
+                    onChange={(e) => setValorCobranca(e.target.value)}
+                    disabled={Boolean(pixCobranca)}
+                    InputProps={{ startAdornment: <Typography sx={{ mr: 1 }}>R$</Typography> }}
+                  />
+                </Grid>
+                <Grid item xs={6}>
+                  <TextField
+                    fullWidth
+                    label="Referência (mês/ano)"
+                    value={referenciaCobranca}
+                    onChange={(e) => setReferenciaCobranca(e.target.value)}
+                    disabled={Boolean(pixCobranca)}
+                  />
+                </Grid>
+              </Grid>
+
+              {!pixCobranca ? (
+                <Button
+                  fullWidth
+                  variant="contained"
+                  size="large"
+                  startIcon={gerandoPix ? <CircularProgress size={20} /> : <QrCode2Icon />}
+                  onClick={handleGerarPixCobranca}
+                  disabled={gerandoPix}
+                >
+                  {gerandoPix ? 'Gerando PIX...' : 'Gerar novo PIX'}
+                </Button>
+              ) : (
+                <>
+                  {pixCobranca.qr_code_base64 && (
+                    <Box sx={{ textAlign: 'center', my: 2 }}>
+                      <img
+                        src={`data:image/png;base64,${pixCobranca.qr_code_base64}`}
+                        alt="QR Code PIX"
+                        style={{ width: 180, height: 180 }}
+                      />
+                    </Box>
+                  )}
+                  <TextField
+                    fullWidth
+                    multiline
+                    rows={3}
+                    value={pixCobranca.qr_code || ''}
+                    InputProps={{ readOnly: true }}
+                    sx={{ mb: 2 }}
+                  />
+                  <Grid container spacing={1}>
+                    <Grid item xs={12} sm={4}>
+                      <Button fullWidth variant="outlined" startIcon={<ContentCopyIcon />} onClick={handleCopiarPix}>
+                        {copiadoPix ? 'Copiado!' : 'Copiar'}
+                      </Button>
+                    </Grid>
+                    <Grid item xs={12} sm={4}>
+                      <Button fullWidth variant="contained" color="success" startIcon={<WhatsAppIcon />} onClick={handleEnviarWhatsApp}>
+                        WhatsApp
+                      </Button>
+                    </Grid>
+                    <Grid item xs={12} sm={4}>
+                      <Button fullWidth variant="contained" color="info" startIcon={<EmailIcon />} onClick={handleEnviarEmail}>
+                        E-mail
+                      </Button>
+                    </Grid>
+                    <Grid item xs={12}>
+                      <Button
+                        fullWidth
+                        variant="outlined"
+                        color="secondary"
+                        startIcon={verificandoPix ? <CircularProgress size={18} /> : <CheckCircleIcon />}
+                        onClick={handleVerificarPixCobranca}
+                        disabled={verificandoPix}
+                        sx={{ mt: 1 }}
+                      >
+                        {verificandoPix ? 'Verificando...' : 'Verificar pagamento e renovar +30 dias'}
+                      </Button>
+                    </Grid>
+                  </Grid>
+                </>
+              )}
+            </>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setDialogPix(false)}>Fechar</Button>
         </DialogActions>
       </Dialog>
 
