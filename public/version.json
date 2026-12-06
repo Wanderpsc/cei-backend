@@ -1,10 +1,12 @@
 {
-  "version": "3.7.10",
+  "version": "3.7.11",
   "buildDate": "2026-12-06",
   "features": [
-    "E-mail automático de confirmação de compra ao comprador (via gateway Gmail)",
-    "Todos os usuários migrados para o Supabase Auth (base do isolamento por escola)",
-    "Arquivos de SEO (robots.txt, sitemap.xml, verificação Google) publicados no site"
+    "Diagrama do Sistema atualizado com as inovações de dezembro/2026",
+    "Catálogo de códigos-fonte regenerado",
+    "Backup completo dos dados da nuvem (06/12/2026)",
+    "E-mail automático de confirmação de compra ao comprador",
+    "Pagamentos Mercado Pago via Supabase Edge Function"
   ],
-  "changes": "Atualização 3.7.10: e-mail automático de confirmação de compra, migração de usuários para o Supabase Auth e preparação para indexação no Google."
+  "changes": "Atualização 3.7.11: Diagrama do Sistema e catálogo de fontes atualizados; backup da nuvem de 06/12/2026."
 }

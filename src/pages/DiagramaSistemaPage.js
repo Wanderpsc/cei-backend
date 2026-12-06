@@ -958,14 +958,15 @@ export default function DiagramaSistemaPage() {
           {/* 8. INOVAÇÕES TECNOLÓGICAS - VERSÃO 3.8.0 */}
           <Box className="page-break avoid-break" sx={{ mb: 4 }}>
             <Typography variant="h4" fontWeight="bold" gutterBottom sx={{ color: 'success.main' }}>
-              ⭐ 8. INOVAÇÕES TECNOLÓGICAS (Versão 3.8.0)
+              ⭐ 8. INOVAÇÕES TECNOLÓGICAS (Versão 3.7.10 — Dezembro/2026)
             </Typography>
 
             <Alert severity="success" sx={{ mb: 3 }}>
               <Typography variant="subtitle1" fontWeight="bold">
-                🚀 Atualizações — Agosto 2026
+                🚀 Atualizações — Dezembro 2026
               </Typography>
               <Typography variant="body2">
+                <strong>v3.7.10 (Dezembro/2026):</strong> Pagamentos Mercado Pago reativados via Supabase Edge Function (PIX com QR Code e cartão em até 12x, verificação automática de status); cobrança mensal de renovação com novo PIX enviado por WhatsApp/e-mail (com link do QR Code) e recibo de confirmação com renovação automática de +30 dias; e-mail automático de confirmação de compra ao comprador (gateway Gmail/Apps Script) e aviso de nova venda no WhatsApp do fornecedor; preços dos planos editáveis pelo SuperAdmin e sincronizados pela nuvem para o cadastro público; novo cadastro de escola aparece imediatamente na gestão do SuperAdmin como pendente, com opção "Pagar Depois"; leads do login demonstração gravados na nuvem (tabela demo_leads); exclusão de escolas propagada à nuvem com dupla confirmação de segurança; todos os usuários migrados ao Supabase Auth com metadados de escola/perfil (base do isolamento RLS); mobile: barra de atalhos com rolagem horizontal e página de Etiquetas paginada.<br /><br />
                 <strong>v3.8.0 (Agosto/2026):</strong> Correção crítica do Realtime Supabase — tabela de leitores agora assinada corretamente (<code>leitores</code> em vez de <code>clientes</code>), garantindo sincronização instantânea entre múltiplos computadores. Login resiliente: credenciais padrão sempre funcionam mesmo quando a nuvem armazena versões antigas de senha (fallback para usuariosPadrao).<br /><br />
                 <strong>v3.7.1 (Março/2026):</strong> campo Categoria nos leitores (Estudante/Professor/Funcionário/Comunidade), relatório de Leitores Cadastrados com agrupamento por categoria e turma, exclusão em lote de leitores, análise automática de registros (Teste vs Comprador), exclusão em lote com checkboxes individuais para seleção/desseleção de instituições na gestão SuperAdmin.
               </Typography>
@@ -1139,7 +1140,7 @@ export default function DiagramaSistemaPage() {
                         <li>Exibição de nome, login, email, status e classificação</li>
                       </ul>
                     </Typography>
-                    <Chip label="ATUALIZADO v3.7.1" color="warning" size="small" sx={{ mt: 1 }} />
+                    <Chip label="ATUALIZADO v3.7.10" color="warning" size="small" sx={{ mt: 1 }} />
                   </CardContent>
                 </Card>
               </Grid>
