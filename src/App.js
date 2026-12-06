@@ -175,6 +175,18 @@ const ROUTE_TITLES = {
   '/configuracoes/nuvem': 'Nuvem e Sincronização'
 };
 
+// SuperAdmin cuida apenas da administração do negócio; as telas operacionais
+// (empréstimos, leitores, livros etc.) pertencem só às escolas clientes.
+const ROTAS_SUPERADMIN = [
+  '/',
+  '/relatorio-usuarios',
+  '/gerenciar-escolas',
+  '/configurar-planos',
+  '/financeiro-admin',
+  '/notas-fiscais',
+  '/diagrama-sistema',
+];
+
 function PrivateRoute({ children, requiredProfile }) {
   const { usuarioLogado, autenticacaoCarregada, registrarAcessoPagina } = useData();
   const location = useLocation();
@@ -192,7 +204,11 @@ function PrivateRoute({ children, requiredProfile }) {
       return false;
     }
 
-    if (usuarioLogado.perfil === 'SuperAdmin' || isAdminDaEscola) {
+    if (usuarioLogado.perfil === 'SuperAdmin') {
+      return ROTAS_SUPERADMIN.includes(location.pathname);
+    }
+
+    if (isAdminDaEscola) {
       return true;
     }
 

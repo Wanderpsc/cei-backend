@@ -23,7 +23,8 @@ import {
   Switch,
   Divider,
   IconButton,
-  Tooltip
+  Tooltip,
+  Pagination
 } from '@mui/material';
 import { Print, SelectAll, Search, Label } from '@mui/icons-material';
 
@@ -58,6 +59,8 @@ export default function EtiquetasPage() {
   const [selecionados, setSelecionados] = useState(new Set());
   const [incluirPatrimonio, setIncluirPatrimonio] = useState(false);
   const [tamanhoEtiqueta, setTamanhoEtiqueta] = useState('molde'); // molde, pequena, media, grande
+  const [pagina, setPagina] = useState(1);
+  const ITENS_POR_PAGINA = 10; // paginação evita travar o celular com milhares de linhas
 
   const todosOsCodigos = useMemo(() => {
     const codigos = [];
@@ -318,6 +321,13 @@ export default function EtiquetasPage() {
     return Array.from(map.values());
   }, [codigosFiltrados]);
 
+  const totalPaginas = Math.max(1, Math.ceil(itensPorId.length / ITENS_POR_PAGINA));
+  const paginaAtual = Math.min(pagina, totalPaginas);
+  const itensDaPagina = itensPorId.slice(
+    (paginaAtual - 1) * ITENS_POR_PAGINA,
+    paginaAtual * ITENS_POR_PAGINA
+  );
+
   const totalLivros = livros.filter(l => !l.baixa).length;
   const totalExemplares = livros.filter(l => !l.baixa).reduce((sum, l) => sum + (Number(l.quantidade) || 1), 0);
   const totalPatrimonio = patrimonio.length;
@@ -371,7 +381,7 @@ export default function EtiquetasPage() {
           variant="outlined"
           size="small"
           value={busca}
-          onChange={(e) => setBusca(e.target.value)}
+          onChange={(e) => { setBusca(e.target.value); setPagina(1); }}
           InputProps={{ startAdornment: <Search sx={{ mr: 1, color: 'text.secondary' }} /> }}
           sx={{ flexGrow: 1, minWidth: 200 }}
         />
@@ -424,8 +434,17 @@ export default function EtiquetasPage() {
 
       <Divider sx={{ mb: 2 }} />
 
+      {totalPaginas > 1 && (
+        <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 1, mb: 2, flexWrap: 'wrap' }}>
+          <Pagination count={totalPaginas} page={paginaAtual} onChange={(e, v) => setPagina(v)} color="primary" size="small" />
+          <Typography variant="caption" color="text.secondary">
+            {itensPorId.length} título(s) — página {paginaAtual} de {totalPaginas}
+          </Typography>
+        </Box>
+      )}
+
       {/* Tabela agrupada por item */}
-      {itensPorId.map((item, idx) => (
+      {itensDaPagina.map((item, idx) => (
         <Paper key={idx} sx={{ mb: 2, overflow: 'hidden' }}>
           <Box sx={{
             display: 'flex', alignItems: 'center', gap: 2,
@@ -496,6 +515,12 @@ export default function EtiquetasPage() {
           </TableContainer>
         </Paper>
       ))}
+
+      {totalPaginas > 1 && (
+        <Box sx={{ display: 'flex', justifyContent: 'center', mb: 2 }}>
+          <Pagination count={totalPaginas} page={paginaAtual} onChange={(e, v) => setPagina(v)} color="primary" size="small" />
+        </Box>
+      )}
 
       {codigosFiltrados.length === 0 && (
         <Alert severity="warning">

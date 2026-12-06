@@ -1,14 +1,15 @@
 {
-  "version": "3.7.1",
+  "version": "3.7.2",
   "buildDate": "2026-12-06",
   "features": [
+    "Barra de atalhos com rolagem horizontal no celular (não cobre mais a tela)",
+    "Página de Etiquetas paginada (não trava mais o celular)",
+    "SuperAdmin restrito às telas administrativas do negócio",
     "Pendências didáticas calculadas pela série de cada aluno",
-    "Relatório Didáticos por Turma usa os títulos da própria série",
     "Emblema/logo da escola não some mais após a sincronização",
     "Menu lateral encolhível",
     "Botão Nova Atualização (atualiza o sistema das escolas com um clique)",
-    "Termo de empréstimo compacto em 1 página com timbre da escola",
     "Expositor de livros da biblioteca"
   ],
-  "changes": "Atualização 3.7.1: correção das pendências didáticas por série do aluno e do salvamento do emblema da escola."
+  "changes": "Atualização 3.7.2: atalhos rápidos em faixa rolável no celular, Etiquetas com paginação (fim do travamento) e bloqueio das telas de escola no perfil SuperAdmin."
 }

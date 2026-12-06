@@ -23,7 +23,6 @@ import {
   Card,
   CardContent,
   CardActionArea,
-  Grid,
   Tooltip
 } from '@mui/material';
 import MenuIcon from '@mui/icons-material/Menu';
@@ -653,9 +652,19 @@ export default function Layout({ children }) {
             zIndex: 1100,
           }}
         >
-          <Grid container spacing={{ xs: 0.8, sm: 1.1 }} justifyContent="center">
+          <Box
+            sx={{
+              display: 'flex',
+              flexWrap: { xs: 'nowrap', sm: 'wrap' },
+              overflowX: { xs: 'auto', sm: 'visible' },
+              justifyContent: { xs: 'flex-start', sm: 'center' },
+              gap: { xs: 0.8, sm: 1.1 },
+              WebkitOverflowScrolling: 'touch',
+              pb: { xs: 0.5, sm: 0 },
+            }}
+          >
             {quickAccessItems.map((card, index) => (
-              <Grid item key={index}>
+              <Box key={index} sx={{ flexShrink: 0 }}>
                 <Card
                   sx={{
                     position: 'relative',
@@ -738,9 +747,9 @@ export default function Layout({ children }) {
                     )}
                   </CardActionArea>
                 </Card>
-              </Grid>
+              </Box>
             ))}
-          </Grid>
+          </Box>
         </Box>
       )}
 
