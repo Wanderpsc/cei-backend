@@ -186,27 +186,84 @@ Deno.serve(async (req) => {
     }
 
     if (action === 'purchase-confirmation') {
+      const valorFormatado = Number(body.valor || 0).toFixed(2);
+
+      // 1) WhatsApp para o dono (CallMeBot)
+      let whatsappResult: Record<string, unknown> = { success: false, skipped: true, reason: 'NOT_CONFIGURED' };
       const phone = Deno.env.get('OWNER_WHATSAPP') || '';
       const apiKey = Deno.env.get('CALLMEBOT_API_KEY') || '';
-
-      if (!phone || !apiKey) {
-        return json({ success: true, whatsapp: { success: false, skipped: true, reason: 'NOT_CONFIGURED' } });
+      if (phone && apiKey) {
+        try {
+          const texto = [
+            '🛒 NOVA COMPRA NO CEI!',
+            `Escola: ${body.instituicaoNome || '-'}`,
+            `Responsável: ${body.compradorNome || '-'} (${body.compradorEmail || '-'})`,
+            `Plano: ${body.planoNome || '-'} — R$ ${valorFormatado}`,
+            `Pagamento: ${body.metodoPagamento || '-'}`,
+            `Transação: ${body.transacaoId || '-'}`,
+            `Login criado: ${body.loginAdmin || '-'}`,
+          ].join('\n');
+          const urlWhats = `https://api.callmebot.com/whatsapp.php?phone=${encodeURIComponent(phone)}&text=${encodeURIComponent(texto)}&apikey=${encodeURIComponent(apiKey)}`;
+          const respWhats = await fetch(urlWhats);
+          whatsappResult = { success: respWhats.ok };
+        } catch (e) {
+          whatsappResult = { success: false, error: String(e) };
+        }
       }
 
-      const valorFormatado = Number(body.valor || 0).toFixed(2);
-      const texto = [
-        '🛒 NOVA COMPRA NO CEI!',
-        `Escola: ${body.instituicaoNome || '-'}`,
-        `Responsável: ${body.compradorNome || '-'} (${body.compradorEmail || '-'})`,
-        `Plano: ${body.planoNome || '-'} — R$ ${valorFormatado}`,
-        `Pagamento: ${body.metodoPagamento || '-'}`,
-        `Transação: ${body.transacaoId || '-'}`,
-        `Login criado: ${body.loginAdmin || '-'}`,
-      ].join('\n');
+      // 2) E-mail automático ao comprador (via Google Apps Script)
+      let emailResult: Record<string, unknown> = { success: false, skipped: true, reason: 'NOT_CONFIGURED' };
+      const gmailUrl = Deno.env.get('GMAIL_WEBAPP_URL') || '';
+      const gmailSegredo = Deno.env.get('GMAIL_WEBAPP_SEGREDO') || '';
+      const destinoEmail = String(body.compradorEmail || '').trim();
+      if (gmailUrl && gmailSegredo && destinoEmail) {
+        try {
+          const html = `
+            <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;border:1px solid #e0e0e0;border-radius:10px;overflow:hidden">
+              <div style="background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;padding:22px;text-align:center">
+                <h2 style="margin:0">✅ Compra confirmada!</h2>
+                <p style="margin:6px 0 0">CEI - Controle Escolar Inteligente - Biblioteca</p>
+              </div>
+              <div style="padding:22px;color:#333">
+                <p>Olá, <strong>${body.compradorNome || ''}</strong>!</p>
+                <p>Recebemos o pagamento e a licença da escola
+                  <strong>${body.instituicaoNome || ''}</strong> está ativa.</p>
+                <table style="width:100%;border-collapse:collapse;margin:14px 0">
+                  <tr><td style="padding:6px 0;color:#777">Plano</td><td style="text-align:right"><strong>${body.planoNome || '-'}</strong></td></tr>
+                  <tr><td style="padding:6px 0;color:#777">Valor</td><td style="text-align:right"><strong>R$ ${valorFormatado}</strong></td></tr>
+                  <tr><td style="padding:6px 0;color:#777">Pagamento</td><td style="text-align:right">${body.metodoPagamento || '-'}</td></tr>
+                  <tr><td style="padding:6px 0;color:#777">Transação</td><td style="text-align:right">${body.transacaoId || '-'}</td></tr>
+                  ${body.notaNumero ? `<tr><td style="padding:6px 0;color:#777">Nota (série/nº)</td><td style="text-align:right">${body.notaSerie || ''} / ${body.notaNumero}</td></tr>` : ''}
+                </table>
+                <div style="background:#f5f7fa;border-radius:8px;padding:14px;margin:14px 0">
+                  <p style="margin:0 0 6px"><strong>Seu acesso:</strong></p>
+                  <p style="margin:0">Site: <a href="https://cei-sistema-biblioteca.surge.sh">cei-sistema-biblioteca.surge.sh</a><br/>
+                  Login: <strong>${body.loginAdmin || '-'}</strong><br/>
+                  Senha: a que você cadastrou</p>
+                </div>
+                <p>Qualquer dúvida, responda este e-mail ou fale pelo WhatsApp
+                  <a href="https://wa.me/5589981398723">(89) 98139-8723</a>.</p>
+                <p style="color:#999;font-size:12px;margin-top:18px">Sistema desenvolvido por Wander Pires Silva Coelho ®</p>
+              </div>
+            </div>`;
+          const respEmail = await fetch(gmailUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              segredo: gmailSegredo,
+              para: destinoEmail,
+              assunto: `✅ Compra confirmada - CEI Biblioteca - ${body.planoNome || ''}`,
+              html,
+            }),
+          });
+          const dataEmail = await respEmail.json().catch(() => ({}));
+          emailResult = { success: Boolean((dataEmail as { success?: boolean })?.success) };
+        } catch (e) {
+          emailResult = { success: false, error: String(e) };
+        }
+      }
 
-      const url = `https://api.callmebot.com/whatsapp.php?phone=${encodeURIComponent(phone)}&text=${encodeURIComponent(texto)}&apikey=${encodeURIComponent(apiKey)}`;
-      const resp = await fetch(url);
-      return json({ success: true, whatsapp: { success: resp.ok } });
+      return json({ success: true, whatsapp: whatsappResult, email: emailResult });
     }
 
     return json({ success: false, error: `Ação desconhecida: ${action}` }, 400);

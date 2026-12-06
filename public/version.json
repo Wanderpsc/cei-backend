@@ -1,12 +1,10 @@
 {
-  "version": "3.7.9",
+  "version": "3.7.10",
   "buildDate": "2026-12-06",
   "features": [
-    "Número da versão exibido corretamente no botão Nova Atualização",
-    "Exclusão de escola com contagem de dados e dupla confirmação",
-    "Leads do login DEMO gravados na nuvem",
-    "Cobrança mensal via PIX com envio por WhatsApp/e-mail",
-    "Pagamento online Mercado Pago (PIX e cartão)"
+    "E-mail automático de confirmação de compra ao comprador (via gateway Gmail)",
+    "Todos os usuários migrados para o Supabase Auth (base do isolamento por escola)",
+    "Arquivos de SEO (robots.txt, sitemap.xml, verificação Google) publicados no site"
   ],
-  "changes": "Atualização 3.7.9: correção do número de versão mostrado no botão Nova Atualização (o arquivo de versão publicado estava desatualizado)."
+  "changes": "Atualização 3.7.10: e-mail automático de confirmação de compra, migração de usuários para o Supabase Auth e preparação para indexação no Google."
 }
