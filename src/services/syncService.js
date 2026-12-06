@@ -612,6 +612,114 @@ export const restoreFromCloud = async (instituicaoId) => {
 };
 
 /**
+ * Leads do login DEMO (retorno comercial): gravar/ler direto na nuvem.
+ */
+export const registrarDemoLead = async (payload = {}) => {
+  if (!isCloudEnabled || !supabase) {
+    return { success: false, message: 'Cloud sync disabled' };
+  }
+
+  const email = String(payload.email || '').trim().toLowerCase();
+  if (!email) {
+    return { success: false, error: 'E-mail ausente' };
+  }
+
+  try {
+    const { data: existente } = await supabase
+      .from('demo_leads')
+      .select('acessos')
+      .eq('email', email)
+      .maybeSingle();
+
+    const row = {
+      email,
+      nome: payload.nomeResponsavel || payload.nome || '',
+      telefone: payload.telefoneCelular || payload.telefone || '',
+      cidade: payload.cidade || '',
+      estado: payload.estado || '',
+      origem: payload.origem || '',
+      origem_evento: payload.origemEvento || 'login_demo',
+      demo_device_id: payload.demoDeviceId || '',
+      acessos: (Number(existente?.acessos) || 0) + 1,
+      dados: payload,
+      updated_at: new Date().toISOString()
+    };
+
+    const { error } = await supabase
+      .from('demo_leads')
+      .upsert([row], { onConflict: 'email', returning: 'minimal' });
+
+    if (error) throw error;
+    return { success: true };
+  } catch (error) {
+    console.error('❌ Erro ao registrar lead demo:', error);
+    return { success: false, error: error.message };
+  }
+};
+
+export const listarDemoLeads = async (limit = 200) => {
+  if (!isCloudEnabled || !supabase) {
+    return { success: false, leads: [], error: 'Nuvem não configurada' };
+  }
+
+  try {
+    const { data, error } = await supabase
+      .from('demo_leads')
+      .select('*')
+      .order('updated_at', { ascending: false })
+      .limit(limit);
+
+    if (error) throw error;
+
+    const leads = (data || []).map((row) => ({
+      id: row.email,
+      atualizadoEm: row.updated_at,
+      capturadoEm: row.created_at,
+      nomeResponsavel: row.nome,
+      telefoneCelular: row.telefone,
+      email: row.email,
+      cidade: row.cidade,
+      estado: row.estado,
+      origemEvento: row.origem_evento,
+      demoDeviceId: row.demo_device_id,
+      acessosDemo: row.acessos
+    }));
+
+    return { success: true, leads };
+  } catch (error) {
+    console.error('❌ Erro ao listar leads demo:', error);
+    return { success: false, leads: [], error: error.message };
+  }
+};
+
+/**
+ * Apagar uma instituição INTEIRA da nuvem (registro + dados relacionados).
+ * Sem isso, o pull do SuperAdmin ressuscita escolas excluídas só localmente.
+ */
+export const apagarInstituicaoDaNuvem = async (institutionId) => {
+  if (!isCloudEnabled || !supabase) {
+    return { success: false, message: 'Cloud sync disabled' };
+  }
+
+  try {
+    const tabelasFilhas = ['emprestimos', 'livros', 'leitores', 'patrimonio', 'usuarios'];
+    for (const tabela of tabelasFilhas) {
+      const { error } = await supabase.from(tabela).delete().eq('instituicao_id', institutionId);
+      if (error) throw error;
+    }
+
+    const { error: erroInst } = await supabase.from('instituicoes').delete().eq('id', institutionId);
+    if (erroInst) throw erroInst;
+
+    console.log(`🗑️ Instituição ${institutionId} removida da nuvem (com dados relacionados)`);
+    return { success: true };
+  } catch (error) {
+    console.error(`❌ Erro ao remover instituição ${institutionId} da nuvem:`, error);
+    return { success: false, error: error.message };
+  }
+};
+
+/**
  * Verificar status de sincronização
  */
 export const getSyncStatus = async () => {
@@ -740,6 +848,9 @@ export default {
   syncToCloud,
   syncFromCloud,
   syncAllFromCloud,
+  registrarDemoLead,
+  listarDemoLeads,
+  apagarInstituicaoDaNuvem,
   deleteFromCloud,
   smartSync,
   backupToCloud,

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import Layout from '../components/Layout';
+import { listarDemoLeads } from '../services/syncService';
 import {
   Box,
   Card,
@@ -505,9 +506,8 @@ export default function GerenciarEscolasPage() {
     setCarregandoDemoLeads(true);
     setErroDemoLeads('');
     try {
-      const response = await fetch(`${API_URL}/api/demo-leads?limit=200`);
-      const data = await response.json();
-      if (!response.ok || !data?.success) {
+      const data = await listarDemoLeads(200);
+      if (!data?.success) {
         throw new Error(data?.error || 'Falha ao carregar leads demo.');
       }
 
@@ -640,7 +640,7 @@ export default function GerenciarEscolasPage() {
       <Card sx={{ mb: 3 }}>
         <CardContent>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, flexWrap: 'wrap', mb: 1.5 }}>
-            <Typography variant="h6">Novos Clientes DEMO (Backend)</Typography>
+            <Typography variant="h6">Novos Clientes DEMO (Nuvem)</Typography>
             <Button
               variant="outlined"
               size="small"
@@ -680,7 +680,7 @@ export default function GerenciarEscolasPage() {
                       <Typography color="text.secondary">
                         {carregandoDemoLeads
                           ? 'Carregando leads...'
-                          : 'Nenhum lead demo registrado no backend.'}
+                          : 'Nenhum lead demo registrado ainda.'}
                       </Typography>
                     </TableCell>
                   </TableRow>

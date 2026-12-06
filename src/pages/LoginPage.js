@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useData } from '../context/DataContext';
+import { registrarDemoLead } from '../services/syncService';
 import InstallPWA from '../components/InstallPWA';
 import {
   Container,
@@ -268,18 +269,15 @@ export default function LoginPage() {
       origem: window.location.origin
     };
 
-    fetch(`${API_URL}/api/demo-leads`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(payload)
-    })
-      .then(() => {
-        localStorage.setItem(dedupeKey, String(Date.now()));
+    // Gravar direto na nuvem (Supabase): o backend antigo não existe mais
+    registrarDemoLead(payload)
+      .then((resultado) => {
+        if (resultado?.success) {
+          localStorage.setItem(dedupeKey, String(Date.now()));
+        }
       })
       .catch((error) => {
-        console.error('Erro ao registrar lead demo no backend:', error);
+        console.error('Erro ao registrar lead demo na nuvem:', error);
       });
   };
 

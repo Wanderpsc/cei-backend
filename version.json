@@ -1,12 +1,11 @@
 {
-  "version": "3.7.6",
+  "version": "3.7.7",
   "buildDate": "2026-12-06",
   "features": [
-    "Cobrança PIX por e-mail agora inclui link do Mercado Pago com o QR Code",
-    "Confirmação de pagamento: recibo pronto para enviar à escola por WhatsApp/e-mail",
-    "Cobrança mensal via PIX na Gestão Financeira",
-    "Pagamento online Mercado Pago (PIX e cartão)",
-    "Preços dos planos sincronizados na nuvem"
+    "Leads do login DEMO gravados e listados pela nuvem (contatos comerciais não se perdem mais)",
+    "Excluir escola agora apaga também da nuvem (escolas excluídas não voltam mais)",
+    "Cobrança mensal via PIX com envio por WhatsApp/e-mail",
+    "Pagamento online Mercado Pago (PIX e cartão)"
   ],
-  "changes": "Atualização 3.7.6: e-mail de cobrança com link do QR Code e recibo de confirmação de pagamento para enviar à escola."
+  "changes": "Atualização 3.7.7: leads do login demo salvos na nuvem e exclusão de escolas definitiva (sem ressuscitar pela sincronização)."
 }

@@ -2,7 +2,7 @@ import React, { createContext, useState, useContext, useEffect, useRef } from 'r
 import apiService from '../utils/apiService';
 import { initDataProtection, createBackup } from '../utils/dataProtection';
 import { isCloudEnabled } from '../services/supabaseClient';
-import { syncFromCloud, syncAllFromCloud, syncToCloud, deleteFromCloud, keepAlive, subscribeToRealtimeChanges, unsubscribeFromRealtime } from '../services/syncService';
+import { syncFromCloud, syncAllFromCloud, syncToCloud, deleteFromCloud, apagarInstituicaoDaNuvem, keepAlive, subscribeToRealtimeChanges, unsubscribeFromRealtime } from '../services/syncService';
 import { garantirSessaoSupabase, encerrarSessaoSupabase } from '../services/authService';
 import { comprimirImagemDataUrl } from '../utils/imageUtils';
 
@@ -3869,6 +3869,10 @@ export const DataProvider = ({ children }) => {
   const removerInstituicao = (id) => {
     if (window.confirm('Remover instituição apagará TODOS os dados relacionados. Continuar?')) {
       registrarDemosExcluidas([id]);
+      // Apagar também da nuvem, senão o pull do SuperAdmin ressuscita a escola
+      if (isCloudEnabled) {
+        apagarInstituicaoDaNuvem(id).catch(() => {});
+      }
       // Remover todos os dados da instituição
       setLivros(livros.filter(l => l.instituicaoId !== id));
       setPatrimonio(patrimonio.filter(p => p.instituicaoId !== id));
@@ -3884,6 +3888,9 @@ export const DataProvider = ({ children }) => {
   // Remove todas as instituições dos ids fornecidos (sem confirm interno - a UI confirma antes)
   const removerTodasInstituicoes = (ids) => {
     registrarDemosExcluidas(ids);
+    if (isCloudEnabled) {
+      ids.forEach((id) => apagarInstituicaoDaNuvem(id).catch(() => {}));
+    }
     const idsSet = new Set(ids.map(String));
     setLivros((prev) => prev.filter(l => !idsSet.has(String(l.instituicaoId))));
     setPatrimonio((prev) => prev.filter(p => !idsSet.has(String(p.instituicaoId))));
