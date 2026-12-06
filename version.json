@@ -1,10 +1,12 @@
 {
-  "version": "3.7.8",
+  "version": "3.7.9",
   "buildDate": "2026-12-06",
   "features": [
-    "Exclusão de escola mostra quantos livros/leitores serão apagados e exige confirmação dupla quando há muitos dados",
+    "Número da versão exibido corretamente no botão Nova Atualização",
+    "Exclusão de escola com contagem de dados e dupla confirmação",
     "Leads do login DEMO gravados na nuvem",
-    "Exclusão de escola apaga também da nuvem"
+    "Cobrança mensal via PIX com envio por WhatsApp/e-mail",
+    "Pagamento online Mercado Pago (PIX e cartão)"
   ],
-  "changes": "Atualização 3.7.8: proteção extra na exclusão de escolas (aviso com contagem de dados e dupla confirmação)."
+  "changes": "Atualização 3.7.9: correção do número de versão mostrado no botão Nova Atualização (o arquivo de versão publicado estava desatualizado)."
 }

@@ -1,14 +1,12 @@
 {
-  "version": "3.7.1",
+  "version": "3.7.9",
   "buildDate": "2026-12-06",
   "features": [
-    "Pendências didáticas calculadas pela série de cada aluno",
-    "Relatório Didáticos por Turma usa os títulos da própria série",
-    "Emblema/logo da escola não some mais após a sincronização",
-    "Menu lateral encolhível",
-    "Botão Nova Atualização (atualiza o sistema das escolas com um clique)",
-    "Termo de empréstimo compacto em 1 página com timbre da escola",
-    "Expositor de livros da biblioteca"
+    "Número da versão exibido corretamente no botão Nova Atualização",
+    "Exclusão de escola com contagem de dados e dupla confirmação",
+    "Leads do login DEMO gravados na nuvem",
+    "Cobrança mensal via PIX com envio por WhatsApp/e-mail",
+    "Pagamento online Mercado Pago (PIX e cartão)"
   ],
-  "changes": "Atualização 3.7.1: correção das pendências didáticas por série do aluno e do salvamento do emblema da escola."
+  "changes": "Atualização 3.7.9: correção do número de versão mostrado no botão Nova Atualização (o arquivo de versão publicado estava desatualizado)."
 }
