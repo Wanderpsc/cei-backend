@@ -314,7 +314,7 @@ export default function PagamentoSucessoPage() {
               © {new Date().getFullYear()} CEI - Sistema desenvolvido por
             </Typography>
             <Typography variant="caption" color="primary" display="block" fontWeight="bold">
-              Wander Pires Silva Coelho ®
+              WPSC TECH ®
             </Typography>
             <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 1 }}>
               Obrigado por escolher o Sistema CEI!

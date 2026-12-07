@@ -427,6 +427,7 @@ function DevolucaoPage() {
       const diasAtraso = calcularDiasAtraso(emp.dataDevolucao);
       return {
         leitor: getClienteNome(obterEmprestimoClienteId(emp)),
+        turma: getClienteSerieTurma(obterEmprestimoClienteId(emp)),
         livro: livroInfo.titulo,
         isbn: livroInfo.isbn || '-',
         dataEmprestimo: new Date(emp.dataEmprestimo).toLocaleDateString('pt-BR'),
@@ -461,9 +462,9 @@ function DevolucaoPage() {
       <h2>Empréstimos Encontrados (${rows.length})</h2>
       <div class="filtro">Filtro: ${filtroTexto} — Impresso em ${new Date().toLocaleString('pt-BR')}</div>
       <table>
-        <thead><tr><th>Leitor</th><th>Livro</th><th>ISBN</th><th>Data Empréstimo</th><th>Data Devolução</th><th>Status</th></tr></thead>
+        <thead><tr><th>Leitor</th><th>Série/Turma</th><th>Livro</th><th>ISBN</th><th>Data Empréstimo</th><th>Data Devolução</th><th>Status</th></tr></thead>
         <tbody>${rows.map(r =>
-          `<tr><td>${r.leitor}</td><td>${r.livro}</td><td>${r.isbn}</td><td>${r.dataEmprestimo}</td><td>${r.dataDevolucao}</td><td class="${r.status.startsWith('Atrasado') ? 'atrasado' : 'no-prazo'}">${r.status}</td></tr>`
+          `<tr><td>${r.leitor}</td><td>${r.turma}</td><td>${r.livro}</td><td>${r.isbn}</td><td>${r.dataEmprestimo}</td><td>${r.dataDevolucao}</td><td class="${r.status.startsWith('Atrasado') ? 'atrasado' : 'no-prazo'}">${r.status}</td></tr>`
         ).join('')}</tbody>
       </table></body></html>`);
     printWindow.document.close();
@@ -473,6 +474,19 @@ function DevolucaoPage() {
   const getClienteNome = (clienteId) => {
     const cliente = clientes.find((c) => String(c.id) === String(clienteId));
     return cliente ? cliente.nome : 'Desconhecido';
+  };
+
+  const getClienteSerieTurma = (clienteId) => {
+    const cliente = clientes.find((c) => String(c.id) === String(clienteId));
+    if (!cliente) return '-';
+
+    const rotulo = obterRotuloTurmaAluno(cliente, turmasAcademicasMap);
+    if (rotulo && rotulo !== 'Sem turma') {
+      return rotulo;
+    }
+
+    const referencia = String(cliente.tipo || cliente.categoria || '').trim();
+    return referencia ? referencia.charAt(0).toUpperCase() + referencia.slice(1) : '-';
   };
 
   const getLivroInfo = (livroId) => {
@@ -755,6 +769,7 @@ function DevolucaoPage() {
                 <TableHead>
                   <TableRow>
                     <TableCell>Leitor</TableCell>
+                    <TableCell>Série/Turma</TableCell>
                     <TableCell>Livro</TableCell>
                     <TableCell>ISBN</TableCell>
                     <TableCell>Data Empréstimo</TableCell>
@@ -772,6 +787,7 @@ function DevolucaoPage() {
                     return (
                       <TableRow key={emp.id}>
                         <TableCell>{getClienteNome(obterEmprestimoClienteId(emp))}</TableCell>
+                        <TableCell>{getClienteSerieTurma(obterEmprestimoClienteId(emp))}</TableCell>
                         <TableCell>{livroInfo.titulo}</TableCell>
                         <TableCell>{livroInfo.isbn || '-'}</TableCell>
                         <TableCell>
@@ -852,6 +868,9 @@ function DevolucaoPage() {
             <>
               <Typography variant="body1" gutterBottom>
                 <strong>Leitor:</strong> {getClienteNome(obterEmprestimoClienteId(emprestimoSelecionado))}
+              </Typography>
+              <Typography variant="body1" gutterBottom>
+                <strong>Série/Turma:</strong> {getClienteSerieTurma(obterEmprestimoClienteId(emprestimoSelecionado))}
               </Typography>
               <Typography variant="body1" gutterBottom>
                 <strong>Livro:</strong> {getLivroInfo(emprestimoSelecionado.livroId).titulo}

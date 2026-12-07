@@ -800,7 +800,7 @@ export default function PagamentoPage() {
               © {new Date().getFullYear()} CEI - Sistema desenvolvido por
             </Typography>
             <Typography variant="caption" color="primary" display="block" fontWeight="bold">
-              Wander Pires Silva Coelho ®
+              WPSC TECH ®
             </Typography>
           </Box>
         </Paper>

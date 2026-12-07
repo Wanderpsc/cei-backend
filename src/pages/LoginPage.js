@@ -802,7 +802,7 @@ export default function LoginPage() {
                 fontSize: '0.9rem',
               }}
             >
-              Wander Pires Silva Coelho ®
+              WPSC TECH ®
             </Typography>
             <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 0.5 }}>
               Todos os direitos reservados

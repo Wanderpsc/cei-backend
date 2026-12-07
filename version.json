@@ -1,10 +1,10 @@
 {
-  "version": "3.7.12",
-  "buildDate": "2026-12-06",
+  "version": "3.7.13",
+  "buildDate": "2026-12-07",
   "features": [
-    "Novo endereço oficial: ceibiblioteca.com.br (domínio próprio com HTTPS)",
-    "SEO completo: canonical, OpenGraph, dados estruturados e sitemap no domínio novo",
-    "Políticas de privacidade e termos de uso publicados no site"
+    "Tela de Devoluções: coluna Série/Turma na lista de empréstimos encontrados",
+    "Série/Turma também na impressão da lista e no diálogo de confirmação",
+    "Rodapés do sistema agora exibem a marca WPSC TECH"
   ],
-  "changes": "Atualização 3.7.12: publicação no domínio próprio ceibiblioteca.com.br (GitHub Pages) com SEO completo para indexação no Google."
+  "changes": "Atualização 3.7.13: lista de devoluções mostra a Série/Turma de cada leitor; rodapés visíveis passam a exibir a marca WPSC TECH."
 }

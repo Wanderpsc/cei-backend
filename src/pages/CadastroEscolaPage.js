@@ -699,7 +699,7 @@ export default function CadastroEscolaPage() {
               © {new Date().getFullYear()} CEI - Controle Escolar Inteligente - Gerenciamento de Biblioteca
             </Typography>
             <Typography variant="caption" color="text.secondary" display="block">
-              Sistema desenvolvido por <strong>Wander Pires Silva Coelho</strong> ®
+              Sistema desenvolvido por <strong>WPSC TECH</strong> ®
             </Typography>
           </Box>
         </Paper>

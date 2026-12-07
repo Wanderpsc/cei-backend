@@ -842,7 +842,7 @@ export default function Layout({ children }) {
               fontWeight: 700,
             }}
           >
-            Sistema desenvolvido e patenteado por Wander Pires Silva Coelho
+            Sistema desenvolvido e patenteado por WPSC TECH
           </Typography>
           <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 0.5 }}>
             Todos os direitos reservados ®
