@@ -5,10 +5,11 @@
   <title>CEI - Controle Escolar Inteligente</title>
   <script type="text/javascript">
     // Preserva a rota atual para que o BrowserRouter consiga restaurá-la após o refresh.
-    // App servido na RAIZ do domínio (ceibiblioteca.com.br e *.surge.sh): pathSegmentsToKeep = 0.
+    // Em *.github.io o app fica em /cei-backend/ (1 segmento); no dominio proprio
+    // (ceibiblioteca.com.br) e no Surge o app fica na raiz (0 segmentos).
     (function () {
-      var pathSegmentsToKeep = 0;
       var l = window.location;
+      var pathSegmentsToKeep = /\.github\.io$/.test(l.hostname) ? 1 : 0;
       l.replace(
         l.protocol + '//' + l.hostname + (l.port ? ':' + l.port : '') +
         l.pathname.split('/').slice(0, 1 + pathSegmentsToKeep).join('/') + '/?/' +
