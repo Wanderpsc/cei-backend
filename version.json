@@ -1,10 +1,9 @@
 {
-  "version": "3.7.13",
-  "buildDate": "2026-12-07",
+  "version": "3.7.14",
+  "buildDate": "2026-12-12",
   "features": [
-    "Tela de Devoluções: coluna Série/Turma na lista de empréstimos encontrados",
-    "Série/Turma também na impressão da lista e no diálogo de confirmação",
-    "Rodapés do sistema agora exibem a marca WPSC TECH"
+    "Correção: atualizar (F5) em qualquer página do ceibiblioteca.com.br não entra mais em loop de redirecionamento",
+    "A rota atual é preservada corretamente após o refresh no domínio próprio e no endereço github.io"
   ],
-  "changes": "Atualização 3.7.13: lista de devoluções mostra a Série/Turma de cada leitor; rodapés visíveis passam a exibir a marca WPSC TECH."
+  "changes": "Atualização 3.7.14: corrigido o loop de redirecionamento (~and~) ao atualizar a página no domínio ceibiblioteca.com.br; o 404.html agora detecta o host e restaura a rota correta."
 }
